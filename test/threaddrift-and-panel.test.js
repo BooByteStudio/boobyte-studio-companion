@@ -3,7 +3,10 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  hasCmdMetacharacters,
+  assertSafeBatchArgs,
   buildReadOnlyArgs,
+  resolveInvocation,
   runThreadDriftReadOnly,
   formatExcerptMarkdown,
 } = require('../src/threaddrift');
@@ -140,4 +143,58 @@ test('renderStudioPanelHtml uses native Light/Dark VS Code CSS vars, Signal Oran
   assert.ok(html.includes('Founding Studio Pass (boobyte.com/pricing)'));
   assert.ok(html.includes('Install via Scoop / boobyte.com'));
   assert.ok(html.includes(SCOOP_BUCKET_COMMAND));
+});
+
+test('resolveInvocation avoids cmd.exe inside Electron hosts by resolving real node.exe + npx-cli.js from PATH', () => {
+  const fakeNode = 'C:\\Tools\\node\\node.exe';
+  const fakeNpxCli = 'C:\\Tools\\node\\node_modules\\npm\\bin\\npx-cli.js';
+  const existing = new Set([fakeNode, fakeNpxCli]);
+
+  const inv = resolveInvocation('', ['status', '--json'], {
+    platform: 'win32',
+    execPath: 'C:\\Users\\dev\\AppData\\Local\\Programs\\Microsoft VS Code\\Code.exe',
+    envPath: 'C:\\Windows\\System32;C:\\Tools\\node',
+    existsSync: (p) => existing.has(p),
+  });
+
+  assert.equal(inv.command, fakeNode);
+  assert.equal(inv.args[0], fakeNpxCli);
+  assert.equal(inv.usesBatchShim, false);
+  assert.equal(inv.extraEnv.ELECTRON_RUN_AS_NODE, '1');
+});
+
+test('resolveInvocation sets ELECTRON_RUN_AS_NODE=1 and prefers real node.exe for .mjs scripts inside Electron', () => {
+  const fakeNode = 'C:\\Tools\\node\\node.exe';
+  const withNode = resolveInvocation('C:\\Apps\\threaddrift.mjs', ['status', '--json'], {
+    platform: 'win32',
+    execPath: 'C:\\Program Files\\Cursor\\Cursor.exe',
+    envPath: 'C:\\Tools\\node',
+    existsSync: (p) => p === fakeNode,
+  });
+  assert.equal(withNode.command, fakeNode);
+  assert.equal(withNode.extraEnv.ELECTRON_RUN_AS_NODE, '1');
+
+  const withoutNode = resolveInvocation('C:\\Apps\\threaddrift.mjs', ['status', '--json'], {
+    platform: 'win32',
+    execPath: 'C:\\Program Files\\Cursor\\Cursor.exe',
+    envPath: '',
+    existsSync: () => false,
+  });
+  assert.equal(withoutNode.command, 'C:\\Program Files\\Cursor\\Cursor.exe');
+  assert.equal(withoutNode.extraEnv.ELECTRON_RUN_AS_NODE, '1');
+});
+
+test('CVE-2024-27980 BatBadBut guard blocks cmd.exe metacharacters on any .cmd/.bat fallback', async () => {
+  const payload = 'foo"&echo BATBADBUT_HIT_1&"';
+  assert.equal(hasCmdMetacharacters(payload), true);
+  assert.throws(() => assertSafeBatchArgs('npx.cmd', ['-y', 'threaddrift@latest', 'search', '--', payload]));
+
+  const liveRes = await runThreadDriftReadOnly('search', {
+    query: payload,
+    executablePath: 'npx.cmd',
+  });
+  assert.equal(liveRes.ok, false);
+  assert.equal(liveRes.blocked, true);
+  assert.equal(String(liveRes.error || '').includes('BATBADBUT_HIT_1'), false);
+  assert.match(liveRes.error, /CVE-2024-27980/);
 });

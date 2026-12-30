@@ -1,8 +1,10 @@
 'use strict';
 
 // Strictly read-only runner for the local `threaddrift` CLI.
-// Respects ThreadDrift's default-deny opt-in model (never mutates policy or triggers silent disk scans)
-// and enforces defense-in-depth OTP/secret scrubbing (OTP_LEAK_COUNT=0).
+// Respects ThreadDrift's default-deny opt-in model (never mutates policy or triggers silent disk scans),
+// eliminates Windows cmd.exe CVE-2024-27980 (BatBadBut) injection by resolving real node + npx-cli.js
+// (with strict cmd.exe metacharacter rejection on any .cmd/.bat fallback), and sets ELECTRON_RUN_AS_NODE=1
+// when running inside VS Code / Cursor / Windsurf / Antigravity Electron hosts.
 
 const { execFile } = require('node:child_process');
 const fs = require('node:fs');
@@ -12,6 +14,130 @@ const { scrubObject, scrubText } = require('./scrubber');
 const READ_ONLY_SUBCOMMANDS = new Set(['status', 'search', 'chapters', 'excerpt', '--demo']);
 const DEFAULT_CLI_TIMEOUT_MS = 15000;
 const MAX_CLI_BUFFER_BYTES = 4 * 1024 * 1024;
+const CMD_METACHAR_RE = /["&|<>^%!\r\n\0]/;
+
+/**
+ * Check whether an argument contains Windows cmd.exe metacharacters (CVE-2024-27980 BatBadBut guard).
+ * @param {string} val
+ * @returns {boolean}
+ */
+function hasCmdMetacharacters(val) {
+  return CMD_METACHAR_RE.test(String(val === null || val === undefined ? '' : val));
+}
+
+/**
+ * Validate that a .cmd/.bat command and every argument are strictly free of cmd.exe metacharacters.
+ * Throws if any unsafe character is present so cmd.exe is never invoked with injectable tokens.
+ * @param {string} command
+ * @param {string[]} args
+ */
+function assertSafeBatchArgs(command, args) {
+  if (hasCmdMetacharacters(command)) {
+    throw new Error('Blocked unsafe cmd.exe metacharacters in batch executable path (CVE-2024-27980 protection).');
+  }
+  for (const arg of args) {
+    if (hasCmdMetacharacters(arg)) {
+      throw new Error('Blocked unsafe cmd.exe metacharacters in ThreadDrift query for batch fallback (CVE-2024-27980 protection). Ensure node.exe is on PATH or set boobyte.threaddrift.executablePath to threaddrift.mjs.');
+    }
+  }
+}
+
+/**
+ * Check whether an executable path is a standalone Node.js binary (not Electron Code.exe / Cursor.exe).
+ * @param {string} execPath
+ * @returns {boolean}
+ */
+function isStandaloneNodeBinary(execPath) {
+  const base = path.basename(String(execPath || '')).toLowerCase();
+  return base === 'node' || base === 'node.exe';
+}
+
+/**
+ * Locate a real Node.js executable from process.execPath (if standalone Node) or PATH.
+ * Avoids returning VS Code / Electron Code.exe when running inside an IDE extension host.
+ * @param {{ execPath?: string, envPath?: string, platform?: string, existsSync?: Function }} [env]
+ * @returns {string}
+ */
+function findRealNodeBinary(env = {}) {
+  const platform = env.platform || process.platform;
+  const execPath = env.execPath !== undefined ? env.execPath : process.execPath;
+  const exists = typeof env.existsSync === 'function' ? env.existsSync : fs.existsSync;
+  const binName = platform === 'win32' ? 'node.exe' : 'node';
+
+  if (isStandaloneNodeBinary(execPath) && exists(execPath)) {
+    return execPath;
+  }
+
+  const rawPath = env.envPath !== undefined ? env.envPath : (process.env.PATH || process.env.Path || '');
+  const delim = platform === 'win32' ? ';' : ':';
+  const searchDirs = String(rawPath).split(delim).map((d) => d.trim().replace(/^"|"$/g, '')).filter(Boolean);
+  if (platform === 'win32') {
+    searchDirs.push('C:\\Program Files\\nodejs');
+  }
+
+  for (const dir of searchDirs) {
+    const candidate = path.join(dir, binName);
+    try {
+      if (exists(candidate)) {
+        return candidate;
+      }
+    } catch {
+      // ignore inaccessible PATH segment
+    }
+  }
+
+  return '';
+}
+
+/**
+ * Locate npm's npx-cli.js alongside a real Node binary or npx shim on PATH so Windows never needs cmd.exe.
+ * @param {string} nodeBin
+ * @param {{ envPath?: string, platform?: string, existsSync?: Function }} [env]
+ * @returns {string}
+ */
+function findNpxCliScript(nodeBin, env = {}) {
+  const platform = env.platform || process.platform;
+  const exists = typeof env.existsSync === 'function' ? env.existsSync : fs.existsSync;
+  const rawPath = env.envPath !== undefined ? env.envPath : (process.env.PATH || process.env.Path || '');
+  const delim = platform === 'win32' ? ';' : ':';
+
+  const dirsToCheck = [];
+  if (nodeBin) {
+    dirsToCheck.push(path.dirname(nodeBin));
+  }
+  const pathDirs = String(rawPath).split(delim).map((d) => d.trim().replace(/^"|"$/g, '')).filter(Boolean);
+  for (const dir of pathDirs) {
+    const shim = path.join(dir, platform === 'win32' ? 'npx.cmd' : 'npx');
+    try {
+      if (exists(shim)) {
+        dirsToCheck.push(dir);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  const seen = new Set();
+  for (const dir of dirsToCheck) {
+    if (!dir || seen.has(dir)) continue;
+    seen.add(dir);
+    const candidates = [
+      path.join(dir, 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+      path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+    ];
+    for (const candidate of candidates) {
+      try {
+        if (exists(candidate)) {
+          return candidate;
+        }
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  return '';
+}
 
 /**
  * Validate and build strictly read-only CLI argument arrays for threaddrift.
@@ -79,71 +205,98 @@ function buildReadOnlyArgs(subcommand, params = {}) {
 
 /**
  * Resolve how to invoke threaddrift with `shell: false` (zero shell injection surface).
- * Prefers a user-configured local executable/script path; otherwise resolves `npx-cli.js` next to Node
- * or falls back cleanly to `npx`.
+ * Prefers real node.exe on PATH (never launches a new Electron IDE window) and resolves npx-cli.js
+ * directly so Windows avoids cmd.exe / npx.cmd entirely.
  * @param {string} executablePath
  * @param {string[]} cliArgs
- * @returns {{ command: string, args: string[], usesNpx: boolean }}
+ * @param {{ execPath?: string, envPath?: string, platform?: string, existsSync?: Function }} [env]
+ * @returns {{ command: string, args: string[], usesNpx: boolean, usesBatchShim: boolean, extraEnv: Record<string,string> }}
  */
-function resolveInvocation(executablePath, cliArgs) {
+function resolveInvocation(executablePath, cliArgs, env = {}) {
+  const platform = env.platform || process.platform;
+  const execPath = env.execPath !== undefined ? env.execPath : process.execPath;
+  const realNode = findRealNodeBinary(env);
   const custom = String(executablePath || '').trim();
+
   if (custom) {
     if (/[\0\r\n]/.test(custom)) {
       throw new Error('Invalid characters in boobyte.threaddrift.executablePath.');
     }
     const ext = path.extname(custom).toLowerCase();
     if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
+      const nodeCmd = realNode || execPath;
       return {
-        command: process.execPath,
+        command: nodeCmd,
         args: [custom, ...cliArgs],
         usesNpx: false,
+        usesBatchShim: false,
+        extraEnv: { ELECTRON_RUN_AS_NODE: '1' },
       };
     }
+    const isWinBatch = platform === 'win32' && (ext === '.cmd' || ext === '.bat');
     return {
       command: custom,
       args: [...cliArgs],
       usesNpx: false,
+      usesBatchShim: isWinBatch,
+      extraEnv: {},
     };
   }
 
-  // On Windows, running node.exe directly with npm's npx-cli.js avoids cmd.exe shell invocation entirely.
-  const nodeDir = path.dirname(process.execPath);
-  const candidateNpxCli = [
-    path.join(nodeDir, 'node_modules', 'npm', 'bin', 'npx-cli.js'),
-    path.join(nodeDir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
-  ];
-
-  for (const candidate of candidateNpxCli) {
-    try {
-      if (fs.existsSync(candidate)) {
-        return {
-          command: process.execPath,
-          args: [candidate, '-y', 'threaddrift@latest', ...cliArgs],
-          usesNpx: true,
-        };
-      }
-    } catch {
-      // ignore probe failure
-    }
+  // Resolve real node + npx-cli.js directly so Windows never spawns cmd.exe (eliminates CVE-2024-27980).
+  const npxCli = findNpxCliScript(realNode, env);
+  if (realNode && npxCli) {
+    return {
+      command: realNode,
+      args: [npxCli, '-y', 'threaddrift@latest', ...cliArgs],
+      usesNpx: true,
+      usesBatchShim: false,
+      extraEnv: { ELECTRON_RUN_AS_NODE: '1' },
+    };
+  }
+  if (!realNode && npxCli && execPath) {
+    return {
+      command: execPath,
+      args: [npxCli, '-y', 'threaddrift@latest', ...cliArgs],
+      usesNpx: true,
+      usesBatchShim: false,
+      extraEnv: { ELECTRON_RUN_AS_NODE: '1' },
+    };
   }
 
   return {
-    command: process.platform === 'win32' ? 'npx.cmd' : 'npx',
+    command: platform === 'win32' ? 'npx.cmd' : 'npx',
     args: ['-y', 'threaddrift@latest', ...cliArgs],
     usesNpx: true,
+    usesBatchShim: platform === 'win32',
+    extraEnv: {},
   };
 }
 
-function defaultExecRunner(command, args, timeoutMs) {
+function defaultExecRunner(command, args, timeoutMs, extraEnv = {}) {
   return new Promise((resolve) => {
     const isWinBatch = process.platform === 'win32' && /\.(cmd|bat)$/i.test(command);
-    // Avoid shell interpolation whenever possible; only fall back to ComSpec if user points to a .cmd/.bat shim.
+    if (isWinBatch) {
+      try {
+        assertSafeBatchArgs(command, args);
+      } catch (guardErr) {
+        resolve({
+          exitCode: 1,
+          stdout: '',
+          stderr: String(guardErr.message || guardErr),
+          error: 'BATBADBUT_BLOCKED',
+          blocked: true,
+        });
+        return;
+      }
+    }
+
     const opts = {
       timeout: timeoutMs,
       maxBuffer: MAX_CLI_BUFFER_BYTES,
       windowsHide: true,
       shell: false,
-      env: { ...process.env, NO_COLOR: '1' },
+      env: { ...process.env, NO_COLOR: '1', ...(extraEnv || {}) },
     };
 
     const finalCmd = isWinBatch ? (process.env.ComSpec || 'cmd.exe') : command;
@@ -191,7 +344,17 @@ async function runThreadDriftReadOnly(subcommand, options = {}) {
   const runner = typeof options.runner === 'function' ? options.runner : defaultExecRunner;
   const timeoutMs = Number.isFinite(options.timeoutMs) ? options.timeoutMs : DEFAULT_CLI_TIMEOUT_MS;
 
-  const result = await runner(invocation.command, invocation.args, timeoutMs);
+  const result = await runner(invocation.command, invocation.args, timeoutMs, invocation.extraEnv);
+  if (result && result.blocked) {
+    return {
+      ok: false,
+      blocked: true,
+      consentRequired: false,
+      data: null,
+      error: scrubText(String(result.stderr || result.error || 'Blocked unsafe command invocation.')),
+    };
+  }
+
   const parsed = extractJsonPayload(result.stdout);
 
   if (!parsed) {
@@ -261,6 +424,11 @@ function formatExcerptMarkdown(excerptData) {
 
 module.exports = {
   READ_ONLY_SUBCOMMANDS,
+  hasCmdMetacharacters,
+  assertSafeBatchArgs,
+  isStandaloneNodeBinary,
+  findRealNodeBinary,
+  findNpxCliScript,
   buildReadOnlyArgs,
   resolveInvocation,
   extractJsonPayload,

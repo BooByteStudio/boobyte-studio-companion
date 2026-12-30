@@ -48,7 +48,8 @@ function assertSafeBatchArgs(command, args) {
  * @returns {boolean}
  */
 function isStandaloneNodeBinary(execPath) {
-  const base = path.basename(String(execPath || '')).toLowerCase();
+  const s = String(execPath || '');
+  const base = (s.includes('\\') ? path.win32.basename(s) : path.posix.basename(s)).toLowerCase();
   return base === 'node' || base === 'node.exe';
 }
 
@@ -60,6 +61,7 @@ function isStandaloneNodeBinary(execPath) {
  */
 function findRealNodeBinary(env = {}) {
   const platform = env.platform || process.platform;
+  const pathMod = platform === 'win32' ? path.win32 : path.posix;
   const execPath = env.execPath !== undefined ? env.execPath : process.execPath;
   const exists = typeof env.existsSync === 'function' ? env.existsSync : fs.existsSync;
   const binName = platform === 'win32' ? 'node.exe' : 'node';
@@ -76,7 +78,7 @@ function findRealNodeBinary(env = {}) {
   }
 
   for (const dir of searchDirs) {
-    const candidate = path.join(dir, binName);
+    const candidate = pathMod.join(dir, binName);
     try {
       if (exists(candidate)) {
         return candidate;
@@ -97,17 +99,18 @@ function findRealNodeBinary(env = {}) {
  */
 function findNpxCliScript(nodeBin, env = {}) {
   const platform = env.platform || process.platform;
+  const pathMod = platform === 'win32' ? path.win32 : path.posix;
   const exists = typeof env.existsSync === 'function' ? env.existsSync : fs.existsSync;
   const rawPath = env.envPath !== undefined ? env.envPath : (process.env.PATH || process.env.Path || '');
   const delim = platform === 'win32' ? ';' : ':';
 
   const dirsToCheck = [];
   if (nodeBin) {
-    dirsToCheck.push(path.dirname(nodeBin));
+    dirsToCheck.push(pathMod.dirname(nodeBin));
   }
   const pathDirs = String(rawPath).split(delim).map((d) => d.trim().replace(/^"|"$/g, '')).filter(Boolean);
   for (const dir of pathDirs) {
-    const shim = path.join(dir, platform === 'win32' ? 'npx.cmd' : 'npx');
+    const shim = pathMod.join(dir, platform === 'win32' ? 'npx.cmd' : 'npx');
     try {
       if (exists(shim)) {
         dirsToCheck.push(dir);
@@ -122,8 +125,8 @@ function findNpxCliScript(nodeBin, env = {}) {
     if (!dir || seen.has(dir)) continue;
     seen.add(dir);
     const candidates = [
-      path.join(dir, 'node_modules', 'npm', 'bin', 'npx-cli.js'),
-      path.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+      pathMod.join(dir, 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+      pathMod.join(dir, '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
     ];
     for (const candidate of candidates) {
       try {

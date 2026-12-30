@@ -278,8 +278,8 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
 
 function defaultExecRunner(command, args, timeoutMs, extraEnv = {}) {
   return new Promise((resolve) => {
-    const isWinBatch = process.platform === 'win32' && /\.(cmd|bat)$/i.test(command);
-    if (isWinBatch) {
+    const isBatchExt = /\.(cmd|bat)$/i.test(command);
+    if (isBatchExt) {
       try {
         assertSafeBatchArgs(command, args);
       } catch (guardErr) {
@@ -293,6 +293,7 @@ function defaultExecRunner(command, args, timeoutMs, extraEnv = {}) {
         return;
       }
     }
+    const isWinBatch = process.platform === 'win32' && isBatchExt;
 
     const opts = {
       timeout: timeoutMs,

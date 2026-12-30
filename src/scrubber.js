@@ -254,8 +254,8 @@ function isBlockedSensitivePath(filePath) {
     return { blocked: true, reason: 'System and credential directories are blocked.' };
   }
 
-  const base = path.basename(s).toLowerCase();
-  const ext = path.extname(base).toLowerCase();
+  const base = (s.includes('\\') ? path.win32.basename(s) : path.posix.basename(s)).toLowerCase();
+  const ext = path.posix.extname(base).toLowerCase();
 
   if (BLOCKED_BASENAMES.has(base) || base.startsWith('.env.') || base.endsWith('.env')) {
     return { blocked: true, reason: `Sensitive file "${base}" is blocked from beaming.` };

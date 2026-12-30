@@ -1,0 +1,203 @@
+{
+  "name": "boobyte-studio-companion",
+  "displayName": "BooByte Studio Companion",
+  "description": "Local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity: ThreadDrift FTS5 thread search, 1-click local MCP wiring, opt-in 127.0.0.1 hardware status bar, and FireFly build auras. Zero cloud, zero telemetry.",
+  "version": "1.0.0",
+  "publisher": "BooByteStudio",
+  "license": "MIT",
+  "author": {
+    "name": "BOOBYTE LLC",
+    "email": "support@boobyte.com",
+    "url": "https://boobyte.com"
+  },
+  "homepage": "https://boobyte.com/mcp",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/BooByteStudio/boobyte-studio-companion.git"
+  },
+  "bugs": {
+    "url": "https://github.com/BooByteStudio/boobyte-studio-companion/issues"
+  },
+  "icon": "icon.png",
+  "galleryBanner": {
+    "color": "#000000",
+    "theme": "dark"
+  },
+  "engines": {
+    "vscode": "^1.85.0",
+    "node": ">=18.0.0"
+  },
+  "categories": [
+    "Machine Learning",
+    "Visualization",
+    "Other"
+  ],
+  "keywords": [
+    "boobyte",
+    "mcp",
+    "local-ai",
+    "threaddrift",
+    "gpu",
+    "telemetry",
+    "whisper",
+    "govee",
+    "offline",
+    "privacy"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./src/extension.js",
+  "dependencies": {},
+  "devDependencies": {},
+  "scripts": {
+    "compile": "node ./scripts/build.js",
+    "build": "node ./scripts/build.js",
+    "verify": "node ./scripts/build.js --strict",
+    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/threaddrift-and-panel.test.js",
+    "vscode:prepublish": "node ./scripts/build.js --strict"
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "boobyte.searchThreads",
+        "title": "BooByte: Search Local AI Threads (ThreadDrift)"
+      },
+      {
+        "command": "boobyte.wireMcpServers",
+        "title": "BooByte: Wire Local MCP Servers"
+      },
+      {
+        "command": "boobyte.toggleCockpitStatusBar",
+        "title": "BooByte: Live Local Cockpit Status Bar"
+      },
+      {
+        "command": "boobyte.openStudioPanel",
+        "title": "BooByte: Open Studio Companion Panel"
+      },
+      {
+        "command": "boobyte.dictateWithVox",
+        "title": "BooByte: Toggle Vox Local Dictation"
+      },
+      {
+        "command": "boobyte.beamActiveFile",
+        "title": "BooByte: Beam Active File to Phone"
+      },
+      {
+        "command": "boobyte.flashFireFlyPass",
+        "title": "BooByte: Flash FireFly Build Pass Aura"
+      },
+      {
+        "command": "boobyte.flashFireFlyFail",
+        "title": "BooByte: Flash FireFly Build Fail Aura"
+      }
+    ],
+    "keybindings": [
+      {
+        "command": "boobyte.searchThreads",
+        "key": "ctrl+alt+f",
+        "mac": "cmd+alt+f"
+      }
+    ],
+    "configuration": {
+      "title": "BooByte Studio Companion",
+      "properties": {
+        "boobyte.cockpit.enableLiveStatusBar": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in loopback-only (127.0.0.1) status bar polling for local BooByte hosts (JOAT, Vox, FireFly, Beam, Pulse). Disabled by default so zero loopback requests run until enabled."
+        },
+        "boobyte.cockpit.pollIntervalMs": {
+          "type": "integer",
+          "default": 5000,
+          "minimum": 2000,
+          "maximum": 60000,
+          "description": "Polling interval in milliseconds for the opt-in 127.0.0.1 local cockpit status bar."
+        },
+        "boobyte.cockpit.ports.joat": {
+          "type": "integer",
+          "default": 8490,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local loopback port on 127.0.0.1 for JOAT by BooByte."
+        },
+        "boobyte.cockpit.ports.vox": {
+          "type": "integer",
+          "default": 8690,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local loopback port on 127.0.0.1 for BooByte Vox."
+        },
+        "boobyte.cockpit.ports.firefly": {
+          "type": "integer",
+          "default": 8765,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local loopback port on 127.0.0.1 for BooByte FireFly."
+        },
+        "boobyte.cockpit.ports.beam": {
+          "type": "integer",
+          "default": 8590,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local loopback port on 127.0.0.1 for BooByte Beam."
+        },
+        "boobyte.cockpit.ports.pulse": {
+          "type": "integer",
+          "default": 8791,
+          "minimum": 1,
+          "maximum": 65535,
+          "description": "Local loopback port on 127.0.0.1 for BooByte Pulse."
+        },
+        "boobyte.firefly.flashOnTaskEnd": {
+          "type": "boolean",
+          "default": false,
+          "description": "Opt-in: flash local BooByte FireFly desk lighting on 127.0.0.1 when a VS Code task finishes (pass on exit code 0, fail on non-zero exit code)."
+        },
+        "boobyte.firefly.passEffect": {
+          "type": "string",
+          "default": "emerald_success",
+          "enum": [
+            "emerald_success",
+            "cyan_sonar",
+            "gold_victory"
+          ],
+          "description": "FireFly room aura effect triggered when a VS Code task succeeds."
+        },
+        "boobyte.firefly.failEffect": {
+          "type": "string",
+          "default": "crimson_heartbeat",
+          "enum": [
+            "crimson_heartbeat",
+            "amber_alert"
+          ],
+          "description": "FireFly room aura effect triggered when a VS Code task fails."
+        },
+        "boobyte.firefly.auraDurationSeconds": {
+          "type": "number",
+          "default": 1.8,
+          "minimum": 0.5,
+          "maximum": 6.0,
+          "description": "Duration in seconds for FireFly build pass/fail aura flashes."
+        },
+        "boobyte.threaddrift.executablePath": {
+          "type": "string",
+          "default": "",
+          "description": "Optional local path to a ThreadDrift CLI binary or .mjs entry script. Leave blank to run via npx -y threaddrift@latest."
+        },
+        "boobyte.threaddrift.dataDir": {
+          "type": "string",
+          "default": "",
+          "description": "Optional custom ThreadDrift archive directory passed via --data-dir."
+        },
+        "boobyte.threaddrift.resultLimit": {
+          "type": "integer",
+          "default": 12,
+          "minimum": 1,
+          "maximum": 50,
+          "description": "Maximum number of ThreadDrift chapter hits shown in QuickPick search results."
+        }
+      }
+    }
+  }
+}

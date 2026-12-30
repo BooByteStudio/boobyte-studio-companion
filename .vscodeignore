@@ -1,0 +1,11 @@
+.git/**
+.gitignore
+.vscode/**
+.vscode-test/**
+test/**
+scripts/**
+coverage/**
+*.vsix
+*.log
+*.tmp
+node_modules/**

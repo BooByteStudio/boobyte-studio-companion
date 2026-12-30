@@ -1,0 +1,91 @@
+# BooByte Studio Companion
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-FF4F17.svg)](./LICENSE)
+[![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-22E58A.svg)](./package.json)
+
+**Your local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity.**
+
+BooByte Studio Companion brings BooByte's zero-telemetry local tools straight into your editor with **zero runtime dependencies**, **strict `127.0.0.1` loopback networking**, **native Light and Dark VS Code theme support**, and **zero silent config overwrites**.
+
+---
+
+## Features
+
+### 1. Search Local AI Threads (ThreadDrift) (`Ctrl+Alt+F` / `Cmd+Alt+F`)
+- Opens an instant, strictly read-only VS Code QuickPick backed by the [`threaddrift`](https://github.com/BooByteStudio/ThreadDrift) CLI (`npx -y threaddrift@latest` or a configured local path).
+- Respects ThreadDrift's **default-deny explicit opt-in privacy model**: never mutates policy or silently scans disk chats.
+- Preserves **defense-in-depth OTP/secret redaction (`OTP_LEAK_COUNT=0`)** across every displayed chapter title, snippet, and excerpt.
+- Includes a 1-click safe offline Demo Mode (`--demo`, zero user files touched) so you can inspect chaptered recall immediately.
+
+### 2. Wire Local MCP Servers (6 Servers, 41 Local Tools)
+- Guided 3-step generator and safe non-destructive merger for all 6 zero-telemetry local BooByte MCP servers:
+  - `boobyte-pulse` (`npx -y boobyte-pulse --mcp`, 5 read-only tools)
+  - `threaddrift` (`npx -y threaddrift --mcp`, 4 read-only tools)
+  - `boobyte-joat` (`Joat.Host.exe --mcp`, 7 local hardware & mixer tools)
+  - `boobyte-firefly` (`python -m govee_sync.mcp_server`, 10 room lighting & build aura tools)
+  - `boobyte-beam` (`Beam.Host.exe --mcp`, 8 blocklisted LAN PC-to-phone tools)
+  - `boobyte-vox` (`Vox.Host.exe --mcp`, 7 offline 99-language Whisper & local LLM tools)
+- Outputs native schemas for:
+  - **VS Code** (`.vscode/mcp.json` using `"servers"`)
+  - **Cursor** (`.cursor/mcp.json` using `"mcpServers"`)
+  - **Claude Code** (`.mcp.json` + copyable `claude mcp add` CLI commands)
+  - **OpenCode / SAI** (`opencode.json` using `"mcp"`)
+- **Zero silent overwrites:** Always lets you copy to clipboard, preview in an unsaved tab, or perform a strictly user-confirmed non-destructive merge that preserves all existing non-BooByte entries.
+
+### 3. Opt-In Live Local Cockpit Status Bar (`127.0.0.1` Only)
+- Disabled by default (`boobyte.cockpit.enableLiveStatusBar: false`) so zero loopback requests run until you opt in.
+- When enabled, polls strictly `127.0.0.1` with zero outbound internet calls:
+  - `:8490` **JOAT**: GPU temperature and VRAM used/total
+  - `:8690` **Vox**: Offline Whisper readiness and active recording indicator
+  - `:8765` **FireFly**: Ambient screen-sync / idle state
+  - `:8590` **Beam**: Paired phone count
+  - `:8791` **Pulse**: New activity / delta badge
+- Degrades gracefully whenever any local host is offline with a 1-click **Install via Scoop / boobyte.com** link.
+
+### 4. Theme-Adaptive Studio Companion Panel
+- Built strictly with native VS Code Light and Dark theme CSS variables (`--vscode-editor-background`, `--vscode-editor-foreground`, `--vscode-panel-border`) and BooByte's surgical **Signal Orange (`#FF4F17`)** accent.
+- Live 5-host loopback status grid, tabular-nums telemetry, keyboard shortcuts (`[R]`, `[F]`, `[M]`, `[V]`, `[B]`, `[1]`, `[2]`, `[?]`), and quick actions:
+  - **Dictate with Vox (`:8690`):** Start/stop local offline Whisper dictation and insert scrubbed text right at your editor cursor.
+  - **Flash FireFly on Build Pass/Fail (`:8765`):** Manual pass/fail aura flashes plus an opt-in VS Code `onDidEndTaskProcess` hook (`boobyte.firefly.flashOnTaskEnd`).
+  - **Beam Active File to Phone (`:8590`):** Sends your active saved file over pinned local LAN while hard-blocking `.env`, `.pem`, `.key`, `id_rsa`, credential vaults, UNC paths, and Windows system folders.
+
+---
+
+## Security & Privacy Guarantees
+
+- **Strict `127.0.0.1` Loopback Boundary:** Every HTTP/HTTPS call is validated by `assertLoopbackUrl()` to allow exact `127.0.0.1` only. External domains, LAN IPs, metadata IPs, DNS hostnames, embedded credentials, and HTTP redirects are rejected.
+- **Zero Telemetry & Zero Startup Phone-Home:** Makes zero outbound internet requests. External links (`github.com/BooByteStudio`, `boobyte.com/pricing`, `boobyte.com/mcp`) open only when you explicitly click them.
+- **Zero Runtime Dependencies:** `"dependencies": {}` keeps the extension fast, auditable, and lightweight.
+- **Defense-In-Depth Scrubbing:** Redacts API tokens, JWTs, PEM keys, magic verification links, and OTP/2FA codes (`OTP_LEAK_COUNT=0`) before surfacing transcripts or thread excerpts.
+
+---
+
+## Installing Local BooByte Hosts
+
+Need JOAT, FireFly, Beam, Vox, or Pulse on your workstation? Install via Scoop or download directly from [boobyte.com](https://boobyte.com):
+
+```powershell
+scoop bucket add boobyte https://github.com/BooByteStudio/scoop-boobyte
+scoop install boobyte/boobyte-joat boobyte/boobyte-firefly boobyte/boobyte-beam boobyte/boobyte-vox boobyte/boobyte-pulse
+```
+
+- **Local MCP Docs:** [boobyte.com/mcp](https://boobyte.com/mcp)
+- **Founding Studio Pass:** [boobyte.com/pricing](https://boobyte.com/pricing)
+- **Open-Source Repos:** [github.com/BooByteStudio](https://github.com/BooByteStudio)
+
+---
+
+## Development & Verification
+
+Requires Node.js 18+ (built-in `node --test`, zero external packages):
+
+```powershell
+npm run build
+npm test
+npm run verify
+```
+
+---
+
+*BooByte: programming, apps, tech news, and reviews that's scary good!*
+Built by **BOOBYTE LLC** - MIT Licensed.

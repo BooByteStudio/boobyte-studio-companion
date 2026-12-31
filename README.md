@@ -10,6 +10,19 @@ BooByte Studio Companion brings BooByte's zero-telemetry local tools straight in
 
 ---
 
+## 2-Minute Plain-English Video Walkthrough
+
+[![Watch BooByte Studio Companion 2-Minute Plain-English How-To](https://i.ytimg.com/vi/z-rtRKa1eHM/maxresdefault.jpg)](https://youtu.be/z-rtRKa1eHM)
+
+Watch on YouTube: [How to Wire 41 Local MCP Tools in VS Code & Cursor in 1 Click (BooByte Studio Companion v1.0)](https://youtu.be/z-rtRKa1eHM)
+
+- **Step 01:** Install the zero-dependency `.vsix` inside VS Code, Cursor, Windsurf, or Antigravity in 2 clicks.
+- **Step 02:** Run the 3-step MCP wizard to safely merge all 6 local BooByte MCP servers (41 tools) without silently overwriting existing configs.
+- **Step 03:** Press `Ctrl+Alt+F` (`Cmd+Alt+F`) for instant ThreadDrift read-only AI chat search (`OTP_LEAK_COUNT=0`).
+- **Step 04:** Use the native Light/Dark theme-adaptive local cockpit (`127.0.0.1` only) for Vox dictation, FireFly build pass/fail flashes, and blocklisted Beam phone drops.
+
+---
+
 ## Features
 
 ### 1. Search Local AI Threads (ThreadDrift) (`Ctrl+Alt+F` / `Cmd+Alt+F`)

@@ -225,7 +225,7 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
     if (/[\0\r\n]/.test(custom)) {
       throw new Error('Invalid characters in boobyte.threaddrift.executablePath.');
     }
-    const ext = path.extname(custom).toLowerCase();
+    const ext = path.extname(custom.replace(/[.\s]+$/, '')).toLowerCase();
     if (ext === '.js' || ext === '.mjs' || ext === '.cjs') {
       const nodeCmd = realNode || execPath;
       return {
@@ -278,7 +278,7 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
 
 function defaultExecRunner(command, args, timeoutMs, extraEnv = {}) {
   return new Promise((resolve) => {
-    const isBatchExt = /\.(cmd|bat)$/i.test(command);
+    const isBatchExt = /\.(cmd|bat)[.\s]*$/i.test(command);
     if (isBatchExt) {
       try {
         assertSafeBatchArgs(command, args);

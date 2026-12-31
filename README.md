@@ -2,6 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-FF4F17.svg)](./LICENSE)
 [![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-22E58A.svg)](./package.json)
+[![CI](https://github.com/BooByteStudio/boobyte-studio-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/BooByteStudio/boobyte-studio-companion/actions/workflows/ci.yml)
 
 **Your local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity.**
 

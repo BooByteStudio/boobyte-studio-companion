@@ -154,9 +154,18 @@ function loopbackRequest(rawUrl, options = {}) {
       let overflow = false;
 
       res.on('data', (chunk) => {
+        if (overflow) return;
         totalBytes += chunk.length;
         if (totalBytes > maxBytes) {
           overflow = true;
+          finish({
+            ok: false,
+            status: 413,
+            text: '',
+            json: null,
+            offline: false,
+            error: `Loopback response exceeded ${maxBytes} byte safety cap.`,
+          });
           req.destroy();
           return;
         }

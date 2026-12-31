@@ -193,3 +193,17 @@ test('toggleVoxDictation scrubs OTP codes from returned transcripts and triggerF
   });
   assert.equal(ffRes.ok, true);
 });
+
+test('pollAllHosts keeps JOAT version summary when GPU temp is null and vramTotalGb is missing', async () => {
+  const snap = await pollAllHosts({}, async (url) => {
+    if (url.includes(':8490/api/v1/health')) {
+      return { ok: true, status: 200, latencyMs: 2, json: { ok: true, version: '2.5.1' } };
+    }
+    if (url.includes(':8490/api/local/benchmark/status')) {
+      return { ok: true, status: 200, latencyMs: 3, json: { liveFrame: { gpus: [{ name: 'iGPU', tempC: null, vramUsedGb: 1.2, vramTotalGb: 0 }] } } };
+    }
+    return { ok: false, status: 0, latencyMs: 1, offline: true, error: 'connect ECONNREFUSED' };
+  });
+  assert.equal(snap.hosts.joat.online, true);
+  assert.equal(snap.hosts.joat.summary, 'v2.5.1');
+});

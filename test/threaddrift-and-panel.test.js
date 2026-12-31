@@ -197,4 +197,12 @@ test('CVE-2024-27980 BatBadBut guard blocks cmd.exe metacharacters on any .cmd/.
   assert.equal(liveRes.blocked, true);
   assert.equal(String(liveRes.error || '').includes('BATBADBUT_HIT_1'), false);
   assert.match(liveRes.error, /CVE-2024-27980/);
+
+  const trailingDotRes = await runThreadDriftReadOnly('search', {
+    query: payload,
+    executablePath: 'npx.cmd.',
+  });
+  assert.equal(trailingDotRes.ok, false);
+  assert.equal(trailingDotRes.blocked, true);
+  assert.match(trailingDotRes.error, /CVE-2024-27980/);
 });

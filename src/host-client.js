@@ -91,7 +91,9 @@ async function pollJoat(port, transport) {
     if (gpu.vramUsedGb !== null && gpu.vramTotalGb !== null && gpu.vramTotalGb > 0) {
       parts.push(`${gpu.vramUsedGb.toFixed(1)}/${gpu.vramTotalGb.toFixed(1)} GB`);
     }
-    summary = parts.join(' | ');
+    if (parts.length > 0) {
+      summary = parts.join(' | ');
+    }
   }
 
   return {

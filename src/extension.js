@@ -179,6 +179,7 @@ function activate(context) {
     qp.matchOnDescription = true;
     qp.matchOnDetail = true;
     qp.busy = true;
+    let disposed = false;
     qp.show();
 
     const baseItems = [
@@ -200,6 +201,7 @@ function activate(context) {
       executablePath: settings.threadDriftExe,
       dataDir: settings.threadDriftDataDir,
     });
+    if (disposed) return;
 
     qp.busy = false;
     if (!statusRes.ok || statusRes.consentRequired) {
@@ -236,6 +238,7 @@ function activate(context) {
       if (query.length < 2) return;
 
       debounceTimer = setTimeout(async () => {
+        if (disposed) return;
         const token = ++requestCounter;
         qp.busy = true;
         const searchRes = await runThreadDriftReadOnly('search', {
@@ -244,7 +247,7 @@ function activate(context) {
           executablePath: settings.threadDriftExe,
           dataDir: settings.threadDriftDataDir,
         });
-        if (token !== requestCounter) return;
+        if (disposed || token !== requestCounter) return;
         qp.busy = false;
 
         if (!searchRes.ok || !searchRes.data) {
@@ -254,8 +257,9 @@ function activate(context) {
               description: 'Default-deny opt-in',
               detail: searchRes.error || 'Opt in a source first or preview Safe Demo Mode below.',
               kindAction: 'copyOptIn',
+              alwaysShow: true,
             },
-            ...baseItems,
+            ...baseItems.map((item) => ({ ...item, alwaysShow: true })),
           ];
           return;
         }
@@ -268,8 +272,9 @@ function activate(context) {
               description: `${searchRes.data.latencyMs || 0} ms`,
               detail: 'Try a broader keyword or preview Demo Mode.',
               kindAction: 'demo',
+              alwaysShow: true,
             },
-            ...baseItems,
+            ...baseItems.map((item) => ({ ...item, alwaysShow: true })),
           ];
           return;
         }
@@ -278,6 +283,7 @@ function activate(context) {
           label: `$(book) [Ch.${h.chapterNum}] ${h.chapterTitle || h.originalTitle}`,
           description: `[${h.source}] ${h.turnRange || ''} (${h.date || ''})${h.rescuedDeleted ? ' [RESCUED]' : ''}`,
           detail: `${h.snippet || ''}${h.topPaths && h.topPaths.length ? ` | Files: ${h.topPaths.join(', ')}` : ''}`,
+          alwaysShow: true,
           chapterHit: h,
         }));
       }, 280);
@@ -327,7 +333,7 @@ function activate(context) {
         const h = picked.chapterHit;
         const excerptRes = await runThreadDriftReadOnly('excerpt', {
           session: h.sessionId,
-          chapter: Number(h.chapterNum || 1),
+          chapter: Math.max(1, Math.floor(Number(h.chapterNum) || 1)),
           executablePath: settings.threadDriftExe,
           dataDir: settings.threadDriftDataDir,
         });
@@ -385,6 +391,7 @@ function activate(context) {
     });
 
     qp.onDidHide(() => {
+      disposed = true;
       if (debounceTimer) clearTimeout(debounceTimer);
       qp.dispose();
     });

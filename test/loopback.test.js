@@ -69,6 +69,17 @@ test('loopbackRequest fetches local JSON, refuses redirects, and caps oversized 
       res.end('A'.repeat(4096));
       return;
     }
+    if (req.url === '/huge-chunked') {
+      res.writeHead(200, { 'Content-Type': 'text/plain' });
+      res.write('B'.repeat(700));
+      setTimeout(() => {
+        if (!res.destroyed) res.write('C'.repeat(700));
+        setTimeout(() => {
+          if (!res.destroyed) res.end('D'.repeat(700));
+        }, 50);
+      }, 15);
+      return;
+    }
     res.writeHead(404);
     res.end('not found');
   });
@@ -90,6 +101,10 @@ test('loopbackRequest fetches local JSON, refuses redirects, and caps oversized 
     const hugeRes = await loopbackRequest(`http://127.0.0.1:${port}/huge`, { maxBytes: 1024 });
     assert.equal(hugeRes.ok, false);
     assert.equal(hugeRes.status, 413);
+
+    const chunkedRes = await loopbackRequest(`http://127.0.0.1:${port}/huge-chunked`, { maxBytes: 1024 });
+    assert.equal(chunkedRes.ok, false);
+    assert.equal(chunkedRes.status, 413);
   } finally {
     await new Promise((resolve) => server.close(resolve));
   }

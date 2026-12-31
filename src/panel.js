@@ -34,8 +34,8 @@ function renderHostCard(host, installLabel) {
   let extraMeta = '';
   if (online && host.id === 'joat' && host.gpu) {
     const gpuName = escapeHtml(host.gpu.name || 'GPU');
-    const load = host.gpu.loadPct !== null ? `${Math.round(host.gpu.loadPct)}% load` : '';
-    const watts = host.gpu.powerW !== null ? `${Math.round(host.gpu.powerW)} W` : '';
+    const load = Number.isFinite(host.gpu.loadPct) ? `${Math.round(host.gpu.loadPct)}% load` : '';
+    const watts = Number.isFinite(host.gpu.powerW) ? `${Math.round(host.gpu.powerW)} W` : '';
     extraMeta = `<div class="host-sub">${[gpuName, load, watts].filter(Boolean).join(' | ')}</div>`;
   } else if (online && host.id === 'vox') {
     extraMeta = `<div class="host-sub">Offline Whisper | ${host.micCount || 0} mic(s) | ${host.recording ? 'Dictating now' : 'Idle'}</div>`;

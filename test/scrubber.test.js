@@ -19,6 +19,7 @@ test('scrubText redacts API keys, tokens, JWTs, credentials, magic links, and OT
   const ghTok = synth('ghp', '_', 'AbCdEfGhIjKlMnOpQrStUvWxYz');
   const patTok = synth('github', '_', 'pat', '_', '11ABCDEF0123456789abcdef012345');
   const googTok = synth('AIz', 'aSyAbCdEfGhIjKlMnOpQrStUvWxYz0123456');
+  const metaTok = synth('EA', 'AB1234567890abcdefghijklmnop12345');
   const awsTok = synth('AKI', 'A1234567890ABCDEF');
   const jwtTok = synth('eyJhbGciOiJIUzI1NiJ9', '.', 'eyJzdWIiOiIxMjM0NTY3ODkwIn0', '.', 'SflKxwRJSMeKKF2QT4fwpMeJf36POk6yJV_adQssw5c');
   const pemBlock = synth('-----', 'BEGIN ', 'RSA PRIVATE KEY', '-----\nMIIEowIBAAKCAQEAtest\n-----', 'END ', 'RSA PRIVATE KEY', '-----');
@@ -26,14 +27,20 @@ test('scrubText redacts API keys, tokens, JWTs, credentials, magic links, and OT
   const sample = [
     `Stripe: ${stripeTok}`,
     `GH: ${ghTok} and ${patTok}`,
-    `Google: ${googTok} AWS: ${awsTok}`,
+    `Google: ${googTok} Meta: ${metaTok} AWS: ${awsTok}`,
     `Auth: Bearer superSecretBearerTokenValue999`,
     `JWT: ${jwtTok}`,
     `DB: postgres://admin:superpass123@127.0.0.1:5432/app`,
     `Magic: https://app.example.com/auth/verify?token=abc123def456789`,
-    `Google OTP: G-482910`,
+    `Tracking1: https://u12345.ct.sendgrid.net/ls/click?upn=OpaqueRedirectToken999`,
+    `Tracking2: https://r.awstrack.me/L0/https:%2F%2Fauth.example.test/OpaqueAwsToken888`,
+    `Tracking3: https://email.mg.vendor.io/c/eJxOpaqueMailgun777`,
+    `Google OTP upper: G-482910 and lower: g-123938`,
     `Your verification code is 739204`,
-    `2FA passcode: 123-456`,
+    `Your login code is 123 456`,
+    `Your security code is 12 34 56`,
+    `2FA passcode: OTP-9381`,
+    `OTP: 123-456`,
     pemBlock,
   ].join('\n');
 
@@ -44,15 +51,23 @@ test('scrubText redacts API keys, tokens, JWTs, credentials, magic links, and OT
   assert.equal(clean.includes(ghTok), false);
   assert.equal(clean.includes(patTok), false);
   assert.equal(clean.includes(googTok), false);
+  assert.equal(clean.includes(metaTok), false);
   assert.equal(clean.includes(awsTok), false);
   assert.equal(clean.includes(jwtTok), false);
   assert.equal(clean.includes('superpass123'), false);
   assert.equal(clean.includes('abc123def456789'), false);
+  assert.equal(clean.includes('OpaqueRedirectToken999'), false);
+  assert.equal(clean.includes('OpaqueAwsToken888'), false);
+  assert.equal(clean.includes('eJxOpaqueMailgun777'), false);
   assert.equal(clean.includes('482910'), false);
+  assert.equal(clean.includes('123938'), false);
   assert.equal(clean.includes('739204'), false);
+  assert.equal(clean.includes('123 456'), false);
+  assert.equal(clean.includes('12 34 56'), false);
+  assert.equal(clean.includes('OTP-9381'), false);
   assert.equal(clean.includes('123-456'), false);
   assert.equal(clean.includes('MIIEowIBAAKCAQEAtest'), false);
-  assert.ok(stats.total >= 10);
+  assert.ok(stats.total >= 16);
 });
 
 test('scrubObject recursively scrubs nested chapter hits and turns', () => {

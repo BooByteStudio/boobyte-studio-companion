@@ -28,6 +28,9 @@ const {
   formatExcerptMarkdown,
 } = require('./threaddrift');
 const {
+  INSTALL_PS1_COMMAND,
+  PULSE_DEMO_COMMAND,
+  THREADDRIFT_DEMO_COMMAND,
   SCOOP_BUCKET_COMMAND,
   renderStudioPanelHtml,
 } = require('./panel');
@@ -49,12 +52,23 @@ const ALLOWED_PANEL_MESSAGES = new Set([
   'flashFail',
   'toggleStatusBar',
   'toggleTaskAura',
+  'copyInstaller',
+  'copyPulseDemo',
+  'copyThreadDriftDemo',
   'copyScoop',
   'openInstall',
   'openGithub',
   'openPricing',
   'openMcpDocs',
 ]);
+
+function isValidPanelMessage(msg) {
+  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
+    return false;
+  }
+  const type = msg.type;
+  return typeof type === 'string' && type.length > 0 && type.length <= 32 && ALLOWED_PANEL_MESSAGES.has(type);
+}
 
 function readSettings() {
   const cfg = vscode.workspace.getConfiguration('boobyte');
@@ -590,8 +604,11 @@ function activate(context) {
     if (pick.action === 'probe') {
       const snap = await refreshLoopbackHosts();
       if (snap && snap.onlineCount < snap.totalCount) {
+        const probeMsg = snap.onlineCount === 0
+          ? `No local BooByte hosts running on 127.0.0.1 yet (0/${snap.totalCount}). Open Studio Panel for 1-line setup or zero-setup demos.`
+          : `BooByte Local Cockpit: ${snap.onlineCount}/${snap.totalCount} hosts online on 127.0.0.1.`;
         const choice = await vscode.window.showInformationMessage(
-          `BooByte Local Cockpit: ${snap.onlineCount}/${snap.totalCount} hosts online on 127.0.0.1.`,
+          probeMsg,
           'Open Studio Panel',
           'Install via Scoop / boobyte.com'
         );
@@ -715,7 +732,7 @@ function activate(context) {
     });
 
     studioPanel.webview.onDidReceiveMessage(async (msg) => {
-      if (!msg || typeof msg.type !== 'string' || !ALLOWED_PANEL_MESSAGES.has(msg.type)) {
+      if (!isValidPanelMessage(msg)) {
         return;
       }
       switch (msg.type) {
@@ -758,6 +775,24 @@ function activate(context) {
           renderPanelIfOpen();
           break;
         }
+        case 'copyInstaller':
+          await vscode.env.clipboard.writeText(INSTALL_PS1_COMMAND);
+          panelStatusMessage = 'Copied Windows 1-line installer command to clipboard (zero auto-execution).';
+          renderPanelIfOpen();
+          vscode.window.showInformationMessage('Copied BooByte Windows 1-line installer command to clipboard.');
+          break;
+        case 'copyPulseDemo':
+          await vscode.env.clipboard.writeText(PULSE_DEMO_COMMAND);
+          panelStatusMessage = 'Copied Pulse zero-setup demo command to clipboard.';
+          renderPanelIfOpen();
+          vscode.window.showInformationMessage('Copied "npx -y boobyte-pulse --demo" to clipboard.');
+          break;
+        case 'copyThreadDriftDemo':
+          await vscode.env.clipboard.writeText(THREADDRIFT_DEMO_COMMAND);
+          panelStatusMessage = 'Copied ThreadDrift zero-setup demo command to clipboard.';
+          renderPanelIfOpen();
+          vscode.window.showInformationMessage('Copied "npx -y threaddrift --demo" to clipboard.');
+          break;
         case 'copyScoop':
           await vscode.env.clipboard.writeText(SCOOP_BUCKET_COMMAND);
           panelStatusMessage = 'Copied Scoop bucket command to clipboard.';
@@ -839,4 +874,5 @@ module.exports = {
   deactivate,
   EXTERNAL_LINKS,
   ALLOWED_PANEL_MESSAGES,
+  isValidPanelMessage,
 };

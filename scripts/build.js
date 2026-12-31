@@ -174,16 +174,30 @@ function verifyNetworkAndWebviewSecurity(errors) {
     '--vscode-editor-background',
     '--vscode-editor-foreground',
     '--vscode-panel-border',
+    'body.vscode-dark',
+    '#000000',
+    '#1F1F1F',
     '#FF4F17',
     "default-src 'none'",
+    "img-src 'none'",
+    "style-src 'nonce-",
     "script-src 'nonce-",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "connect-src 'none'",
   ]) {
     if (!panelContent.includes(requiredToken)) {
       fail(errors, `src/panel.js missing required theme/CSP token: ${requiredToken}`);
     }
   }
+  if (panelContent.includes("'unsafe-inline'")) {
+    fail(errors, "src/panel.js must not allow 'unsafe-inline' in CSP");
+  }
   if (/\bonclick\s*=/i.test(panelContent)) {
     fail(errors, 'src/panel.js must not use inline onclick handlers');
+  }
+  if (/\bstyle\s*=\s*"/i.test(panelContent)) {
+    fail(errors, 'src/panel.js must not use inline style attributes');
   }
 }
 

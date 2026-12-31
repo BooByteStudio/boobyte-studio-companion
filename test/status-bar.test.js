@@ -207,3 +207,44 @@ test('pollAllHosts keeps JOAT version summary when GPU temp is null and vramTota
   assert.equal(snap.hosts.joat.online, true);
   assert.equal(snap.hosts.joat.summary, 'v2.5.1');
 });
+
+test('cold-install 0/5 hosts strips raw ECONNREFUSED errors across pollAllHosts, status bar, and action helpers', async () => {
+  const refusedTransport = async (url) => ({
+    ok: false,
+    status: 0,
+    latencyMs: 1,
+    offline: true,
+    error: `connect ECONNREFUSED ${url}`,
+  });
+
+  const snap = await pollAllHosts({}, refusedTransport);
+  assert.equal(snap.onlineCount, 0);
+  assert.equal(snap.totalCount, 5);
+  assert.equal(JSON.stringify(snap).includes('ECONNREFUSED'), false);
+  for (const h of Object.values(snap.hosts)) {
+    assert.equal(h.online, false);
+    assert.equal(h.summary, 'Offline');
+    assert.equal(h.error, 'Not running');
+  }
+
+  const bar = formatStatusBarSnapshot(snap, { enabled: true });
+  assert.equal(bar.text, '$(pulse) BooByte: 0/5 Local');
+  assert.equal(bar.tooltipLines.join('\n').includes('ECONNREFUSED'), false);
+  assert.ok(bar.tooltipLines.some((l) => l.includes('No local hosts running yet')));
+  assert.ok(bar.tooltipLines.some((l) => l.includes('Install via Scoop / boobyte.com')));
+
+  const ff = await triggerFireFlyAura('emerald_success', 1.8, 8765, refusedTransport);
+  assert.equal(ff.ok, false);
+  assert.equal(ff.error.includes('ECONNREFUSED'), false);
+  assert.match(ff.error, /not running/i);
+
+  const vox = await toggleVoxDictation(false, 8690, refusedTransport);
+  assert.equal(vox.ok, false);
+  assert.equal(vox.error.includes('ECONNREFUSED'), false);
+  assert.match(vox.error, /not running/i);
+
+  const beam = await beamFileToPhone('C:\\Projects\\boobyte\\README.md', 8590, refusedTransport);
+  assert.equal(beam.ok, false);
+  assert.equal(beam.error.includes('ECONNREFUSED'), false);
+  assert.match(beam.error, /not running/i);
+});

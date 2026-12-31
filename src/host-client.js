@@ -41,6 +41,23 @@ function toFiniteNumber(val) {
   return Number.isFinite(n) ? n : null;
 }
 
+const RAW_SOCKET_ERR_RE = /ECONNREFUSED|ECONNRESET|ETIMEDOUT|EHOSTUNREACH|EPROTO|ERR_[A-Z_]+|socket hang up|timed out/i;
+
+function formatHostOfflineError(res) {
+  if (!res || res.offline) return 'Not running';
+  const status = Number(res.status || 0);
+  if (status >= 400) return `HTTP ${status}`;
+  const raw = String(res.error || '').trim();
+  if (!raw || RAW_SOCKET_ERR_RE.test(raw)) return 'Not running';
+  return 'Offline';
+}
+
+function sanitizeActionError(res, fallback) {
+  const raw = String((res && res.json && res.json.error) || (res && res.error) || '').trim();
+  if (!raw || RAW_SOCKET_ERR_RE.test(raw)) return fallback;
+  return raw.slice(0, 180);
+}
+
 async function pollJoat(port, transport) {
   const health = await probeLoopbackWithFallback(port, '/api/v1/health', {
     preferHttps: true,
@@ -57,7 +74,7 @@ async function pollJoat(port, transport) {
       summary: 'Offline',
       gpu: null,
       version: null,
-      error: health.error || 'Offline',
+      error: formatHostOfflineError(health),
     };
   }
 
@@ -127,7 +144,7 @@ async function pollVox(port, transport) {
       state: 'offline',
       summary: 'Offline',
       version: null,
-      error: health.error || 'Offline',
+      error: formatHostOfflineError(health),
     };
   }
 
@@ -179,7 +196,7 @@ async function pollFireFly(port, transport) {
       syncMode: 'offline',
       summary: 'Offline',
       version: null,
-      error: res.error || 'Offline',
+      error: formatHostOfflineError(res),
     };
   }
 
@@ -218,7 +235,7 @@ async function pollBeam(port, transport) {
       pairedCount: 0,
       summary: 'Offline',
       version: null,
-      error: res.error || 'Offline',
+      error: formatHostOfflineError(res),
     };
   }
 
@@ -253,7 +270,7 @@ async function pollPulse(port, transport) {
       hasNewActivity: false,
       summary: 'Offline',
       version: null,
-      error: health.error || 'Offline',
+      error: formatHostOfflineError(health),
     };
   }
 
@@ -366,8 +383,8 @@ async function triggerFireFlyAura(effect = 'emerald_success', durationSeconds = 
       effect: cleanEffect,
       durationSeconds: cleanDuration,
       error: res.offline
-        ? `BooByte FireFly (127.0.0.1:${port}) is offline.`
-        : (res.error || `FireFly returned HTTP ${res.status}`),
+        ? `BooByte FireFly (127.0.0.1:${port}) is not running.`
+        : sanitizeActionError(res, `FireFly returned HTTP ${res.status}`),
     };
   }
 
@@ -432,8 +449,8 @@ async function toggleVoxDictation(currentlyRecording, port = DEFAULT_PORTS.vox, 
       recording: Boolean(currentlyRecording),
       transcript: '',
       error: res.offline
-        ? `BooByte Vox (127.0.0.1:${port}) is offline.`
-        : ((res.json && res.json.error) || res.error || `Vox returned HTTP ${res.status}`),
+        ? `BooByte Vox (127.0.0.1:${port}) is not running.`
+        : sanitizeActionError(res, `Vox returned HTTP ${res.status}`),
     };
   }
 
@@ -488,8 +505,8 @@ async function beamFileToPhone(filePath, port = DEFAULT_PORTS.beam, transport) {
       ok: false,
       offline: Boolean(res.offline),
       error: res.offline
-        ? `BooByte Beam (127.0.0.1:${port}) is offline.`
-        : ((res.json && res.json.error) || res.error || `Beam returned HTTP ${res.status}`),
+        ? `BooByte Beam (127.0.0.1:${port}) is not running.`
+        : sanitizeActionError(res, `Beam returned HTTP ${res.status}`),
     };
   }
 

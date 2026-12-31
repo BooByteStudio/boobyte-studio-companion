@@ -1,11 +1,15 @@
 'use strict';
 
 // Theme-adaptive VS Code Webview renderer for BooByte Studio Companion.
-// Uses native Light AND Dark VS Code CSS variables with BooByte Signal Orange (#FF4F17) surgical accent.
-// Strict CSP with cryptographic nonce, zero inline event handlers, zero external network requests.
+// Native VS Code Light CSS variables plus pure #000000 OLED dark override (.vscode-dark / .vscode-high-contrast)
+// paired with BooByte Signal Orange (#FF4F17) surgical accent.
+// Strict nonce CSP (zero unsafe-inline), zero inline event handlers or style attrs, zero external network requests.
 
 const crypto = require('node:crypto');
 
+const INSTALL_PS1_COMMAND = 'irm https://boobyte.com/install.ps1 | iex';
+const PULSE_DEMO_COMMAND = 'npx -y boobyte-pulse --demo';
+const THREADDRIFT_DEMO_COMMAND = 'npx -y threaddrift --demo';
 const SCOOP_BUCKET_COMMAND = 'scoop bucket add boobyte https://github.com/BooByteStudio/scoop-boobyte';
 
 function createNonce() {
@@ -24,12 +28,12 @@ function escapeHtml(raw) {
 function renderHostCard(host, installLabel) {
   const online = Boolean(host && host.online);
   const statusClass = online ? 'status-online' : 'status-offline';
-  const statusText = online ? 'ONLINE' : 'OFFLINE';
+  const statusText = online ? 'ONLINE' : 'NOT RUNNING';
   const portLabel = `127.0.0.1:${host ? host.port : 0}`;
-  const latency = online ? `${host.latencyMs || 0} ms` : 'offline';
+  const latency = online ? `${host.latencyMs || 0} ms` : 'idle';
   const detail = online
     ? escapeHtml(host.summary || 'Ready')
-    : 'Host not detected on loopback.';
+    : 'Not running';
 
   let extraMeta = '';
   if (online && host.id === 'joat' && host.gpu) {
@@ -67,6 +71,59 @@ function renderHostCard(host, installLabel) {
     </article>`;
 }
 
+function renderSetupCard({ coldInstall }) {
+  const heading = coldInstall
+    ? 'Cold-Install Quick Setup (0/5 Local Hosts Running)'
+    : 'Setup & Zero-Setup Demo Commands';
+  const lead = coldInstall
+    ? 'No local BooByte hosts are running yet. Copy a command below to install locally or try zero-setup demos in your terminal. Nothing executes automatically.'
+    : 'Missing a local BooByte host or want a zero-setup demo? Copy a command below (strictly user-initiated, zero auto-execution).';
+
+  const cardHtml = `
+  <section class="setup-card${coldInstall ? ' setup-card-primary' : ''}" aria-label="Install local BooByte hosts and demo commands">
+    <div class="setup-head">
+      <h2 class="setup-title">${escapeHtml(heading)}</h2>
+      <span class="mono setup-pill">${coldInstall ? 'COLD INSTALL' : 'SETUP'}</span>
+    </div>
+    <p class="setup-desc">${escapeHtml(lead)}</p>
+    <div class="setup-cmd-list">
+      <div class="setup-cmd-row">
+        <div class="setup-cmd-meta">
+          <span class="setup-cmd-label">Windows 1-line installer</span>
+          <code class="mono setup-code">${escapeHtml(INSTALL_PS1_COMMAND)}</code>
+        </div>
+        <button type="button" class="btn btn-accent" data-action="copyInstaller">Copy Installer</button>
+      </div>
+      <div class="setup-cmd-row">
+        <div class="setup-cmd-meta">
+          <span class="setup-cmd-label">Try Pulse with 0 setup</span>
+          <code class="mono setup-code">${escapeHtml(PULSE_DEMO_COMMAND)}</code>
+        </div>
+        <button type="button" class="btn" data-action="copyPulseDemo">Copy Demo</button>
+      </div>
+      <div class="setup-cmd-row">
+        <div class="setup-cmd-meta">
+          <span class="setup-cmd-label">Try ThreadDrift with 0 setup</span>
+          <code class="mono setup-code">${escapeHtml(THREADDRIFT_DEMO_COMMAND)}</code>
+        </div>
+        <button type="button" class="btn" data-action="copyThreadDriftDemo">Copy Demo</button>
+      </div>
+      <div class="setup-cmd-row">
+        <div class="setup-cmd-meta">
+          <span class="setup-cmd-label">Scoop bucket (alternative)</span>
+          <code class="mono setup-code">${escapeHtml(SCOOP_BUCKET_COMMAND)}</code>
+        </div>
+        <div class="setup-actions">
+          <button type="button" class="btn" data-action="copyScoop">Copy Scoop</button>
+          <button type="button" class="btn" data-action="openInstall">Install via Scoop / boobyte.com</button>
+        </div>
+      </div>
+    </div>
+  </section>`;
+
+  return cardHtml;
+}
+
 /**
  * Render the complete theme-adaptive Studio Companion Webview HTML.
  * @param {{
@@ -82,7 +139,6 @@ function renderHostCard(host, installLabel) {
  */
 function renderStudioPanelHtml(state, options = {}) {
   const nonce = options.nonce || createNonce();
-  const cspSource = state.cspSource || '';
   const snapshot = state.snapshot || {
     onlineCount: 0,
     totalCount: 5,
@@ -102,21 +158,38 @@ function renderStudioPanelHtml(state, options = {}) {
   const totalCount = Number(snapshot.totalCount || 5);
   const pollMs = Number(snapshot.pollDurationMs || 0);
   const anyOffline = onlineCount < totalCount;
+  const coldInstall = onlineCount === 0;
   const voxRecording = Boolean(state.voxRecording || (hosts.vox && hosts.vox.recording));
   const activeFileName = state.activeFileName ? escapeHtml(state.activeFileName) : 'No active saved file';
-  const lastMessage = state.lastMessage ? escapeHtml(state.lastMessage) : '127.0.0.1 loopback only. Zero cloud calls. Zero telemetry.';
+  const lastMessage = state.lastMessage
+    ? escapeHtml(state.lastMessage)
+    : (coldInstall
+        ? '0/5 local hosts running. Copy a setup command or demo above. Strictly 127.0.0.1 loopback only.'
+        : '127.0.0.1 loopback only. Zero cloud calls. Zero telemetry.');
 
   const safeNonce = String(nonce || '').replace(/[^A-Za-z0-9+/=_-]/g, '');
-  const safeCspSource = String(cspSource || '').replace(/["'<>;\r\n\s]/g, '');
 
   const csp = [
     "default-src 'none'",
-    "style-src 'unsafe-inline'",
+    "img-src 'none'",
+    `style-src 'nonce-${safeNonce}'`,
     `script-src 'nonce-${safeNonce}'`,
-    `img-src ${safeCspSource} data:`,
+    "base-uri 'none'",
+    "form-action 'none'",
+    "connect-src 'none'",
   ].join('; ');
 
   const cardsHtml = hostOrder.map((h) => renderHostCard(h, 'Install via Scoop / boobyte.com')).join('\n');
+  const setupCardHtml = renderSetupCard({ coldInstall });
+  const hostsNote = coldInstall
+    ? 'Cold-install mode: zero hosts running yet'
+    : (anyOffline ? 'Offline hosts degrade cleanly' : 'All 5 local hosts online');
+
+  const setupSectionBottom = coldInstall
+    ? ''
+    : (anyOffline
+        ? setupCardHtml
+        : `<details class="setup-details"><summary class="setup-summary mono">Setup &amp; Zero-Setup Demo Commands</summary>${setupCardHtml}</details>`);
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -125,7 +198,7 @@ function renderStudioPanelHtml(state, options = {}) {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="${csp}" />
   <title>BooByte Studio Companion</title>
-  <style>
+  <style nonce="${safeNonce}">
     :root {
       --bb-accent: #FF4F17;
       --bb-accent-soft: rgba(255, 79, 23, 0.14);
@@ -137,16 +210,25 @@ function renderStudioPanelHtml(state, options = {}) {
       --bb-input-bg: var(--vscode-input-background);
       --bb-input-fg: var(--vscode-input-foreground);
       --bb-input-border: var(--vscode-input-border, var(--bb-border));
-      --bb-btn-bg: var(--vscode-button-background);
-      --bb-btn-fg: var(--vscode-button-foreground);
-      --bb-btn-hover: var(--vscode-button-hoverBackground);
       --bb-btn-sec-bg: var(--vscode-button-secondaryBackground);
       --bb-btn-sec-fg: var(--vscode-button-secondaryForeground);
       --bb-focus: var(--vscode-focusBorder, #FF4F17);
-      --bb-ok: var(--vscode-testing-iconPassed, #16A34A);
-      --bb-err: var(--vscode-testing-iconFailed, #DC2626);
       --bb-font-ui: var(--vscode-font-family, system-ui, -apple-system, sans-serif);
       --bb-font-mono: var(--vscode-editor-font-family, ui-monospace, Consolas, monospace);
+    }
+
+    body.vscode-dark,
+    body.vscode-high-contrast {
+      --bb-bg: #000000;
+      --bb-surface: #050505;
+      --bb-fg: #FFFFFF;
+      --bb-muted: #A1A1AA;
+      --bb-border: #1F1F1F;
+      --bb-input-bg: #050505;
+      --bb-input-fg: #FFFFFF;
+      --bb-input-border: #262626;
+      --bb-btn-sec-bg: #0B0B0B;
+      --bb-btn-sec-fg: #E4E4E7;
     }
 
     * {
@@ -203,10 +285,16 @@ function renderStudioPanelHtml(state, options = {}) {
       font-size: 12px;
     }
 
+    .rail-sub {
+      font-size: 11px;
+      color: var(--bb-muted);
+    }
+
     .rail-telemetry {
       display: flex;
       flex-wrap: wrap;
-      gap: 12px;
+      align-items: center;
+      gap: 10px;
       font-size: 11px;
       color: var(--bb-muted);
     }
@@ -242,6 +330,11 @@ function renderStudioPanelHtml(state, options = {}) {
       color: var(--bb-muted);
     }
 
+    .section-note {
+      font-size: 11px;
+      color: var(--bb-muted);
+    }
+
     .host-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(205px, 1fr));
@@ -256,11 +349,11 @@ function renderStudioPanelHtml(state, options = {}) {
       display: flex;
       flex-direction: column;
       gap: 6px;
-      transition: border-color 120ms ease;
+      transition: box-shadow 120ms ease, border-color 120ms ease;
     }
 
     .host-card:hover {
-      border-left: 2px solid var(--bb-accent);
+      box-shadow: inset 2px 0 0 var(--bb-accent);
     }
 
     .host-head {
@@ -279,7 +372,7 @@ function renderStudioPanelHtml(state, options = {}) {
     .signal-dot {
       width: 7px;
       height: 7px;
-      border-radius: 1px;
+      border-radius: 0;
       display: inline-block;
     }
 
@@ -368,7 +461,8 @@ function renderStudioPanelHtml(state, options = {}) {
 
     .action-btn:focus-visible,
     .btn:focus-visible,
-    .link-btn:focus-visible {
+    .link-btn:focus-visible,
+    .setup-summary:focus-visible {
       outline: 2px solid var(--bb-focus);
       outline-offset: 1px;
     }
@@ -384,6 +478,7 @@ function renderStudioPanelHtml(state, options = {}) {
       width: 100%;
       justify-content: space-between;
       align-items: center;
+      gap: 6px;
     }
 
     .action-sub {
@@ -418,6 +513,16 @@ function renderStudioPanelHtml(state, options = {}) {
       background: var(--bb-surface);
     }
 
+    .toggle-title {
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .toggle-sub {
+      font-size: 11px;
+      color: var(--bb-muted);
+    }
+
     .btn {
       padding: 5px 10px;
       border-radius: 2px;
@@ -428,6 +533,7 @@ function renderStudioPanelHtml(state, options = {}) {
       font-family: var(--bb-font-ui);
       font-size: 12px;
       font-weight: 600;
+      white-space: nowrap;
     }
 
     .btn.btn-accent {
@@ -451,18 +557,106 @@ function renderStudioPanelHtml(state, options = {}) {
       text-decoration: underline;
     }
 
-    .scoop-bar {
+    .setup-card {
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid var(--bb-border);
+      border-radius: 2px;
+      background: var(--bb-surface);
+    }
+
+    .setup-card-primary {
+      margin-top: 0;
+      margin-bottom: 14px;
+      border-color: var(--bb-accent);
+      border-left: 3px solid var(--bb-accent);
+    }
+
+    .setup-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .setup-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .setup-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+      border: 1px solid var(--bb-accent);
+      border-radius: 2px;
+      color: var(--bb-fg);
+      background: var(--bb-accent-soft);
+    }
+
+    .setup-desc {
+      margin: 0 0 10px;
+      font-size: 11px;
+      color: var(--bb-muted);
+    }
+
+    .setup-cmd-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .setup-cmd-row {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 9px 12px;
-      margin-top: 12px;
+      padding: 8px 10px;
       border: 1px solid var(--bb-border);
       border-radius: 2px;
       background: var(--bb-input-bg);
       color: var(--bb-input-fg);
+    }
+
+    .setup-cmd-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 220px;
+      flex: 1;
+    }
+
+    .setup-cmd-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--bb-muted);
+    }
+
+    .setup-code {
+      font-size: 11px;
+      word-break: break-all;
+    }
+
+    .setup-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .setup-details {
+      margin-top: 12px;
+    }
+
+    .setup-summary {
+      cursor: pointer;
+      font-size: 11px;
+      color: var(--bb-muted);
+      padding: 6px 0;
     }
 
     .status-banner {
@@ -515,7 +709,7 @@ function renderStudioPanelHtml(state, options = {}) {
       <span class="brand-mark" aria-hidden="true"></span>
       <div>
         <div class="brand-title">BooByte Studio Companion</div>
-        <div class="mono" style="font-size:11px;color:var(--bb-muted);">127.0.0.1 LOOPBACK ONLY | ZERO TELEMETRY</div>
+        <div class="mono rail-sub">127.0.0.1 LOOPBACK ONLY | ZERO TELEMETRY</div>
       </div>
     </div>
     <div class="rail-telemetry mono">
@@ -525,10 +719,12 @@ function renderStudioPanelHtml(state, options = {}) {
     </div>
   </header>
 
+  ${coldInstall ? setupCardHtml : ''}
+
   <section aria-labelledby="hosts-heading">
     <div class="section-head">
       <h2 id="hosts-heading" class="section-title">Detected Local BooByte Hosts (127.0.0.1)</h2>
-      <span class="mono" style="font-size:11px;color:var(--bb-muted);">${anyOffline ? 'Offline hosts degrade cleanly' : 'All 5 local hosts online'}</span>
+      <span class="mono section-note">${escapeHtml(hostsNote)}</span>
     </div>
     <div class="host-grid">
       ${cardsHtml}
@@ -576,8 +772,8 @@ function renderStudioPanelHtml(state, options = {}) {
     <div class="toggle-row">
       <div class="toggle-card">
         <div>
-          <div style="font-weight:600;font-size:12px;">Live Cockpit Status Bar (Opt-In)</div>
-          <div style="font-size:11px;color:var(--bb-muted);">Poll 127.0.0.1 hosts in the VS Code status bar.</div>
+          <div class="toggle-title">Live Cockpit Status Bar (Opt-In)</div>
+          <div class="toggle-sub">Poll 127.0.0.1 hosts in the VS Code status bar.</div>
         </div>
         <button type="button" class="btn ${state.liveStatusBarEnabled ? 'btn-accent' : ''}" data-action="toggleStatusBar">
           ${state.liveStatusBarEnabled ? 'Enabled' : 'Paused'}
@@ -586,8 +782,8 @@ function renderStudioPanelHtml(state, options = {}) {
 
       <div class="toggle-card">
         <div>
-          <div style="font-weight:600;font-size:12px;">FireFly Build Pass/Fail Hook (Opt-In)</div>
-          <div style="font-size:11px;color:var(--bb-muted);">Flash lights automatically on VS Code task completion.</div>
+          <div class="toggle-title">FireFly Build Pass/Fail Hook (Opt-In)</div>
+          <div class="toggle-sub">Flash lights automatically on VS Code task completion.</div>
         </div>
         <button type="button" class="btn ${state.flashOnTaskEnd ? 'btn-accent' : ''}" data-action="toggleTaskAura">
           ${state.flashOnTaskEnd ? 'Enabled' : 'Off'}
@@ -600,17 +796,7 @@ function renderStudioPanelHtml(state, options = {}) {
     </div>
   </section>
 
-  ${anyOffline ? `
-  <section class="scoop-bar" aria-label="Install local BooByte hosts">
-    <div>
-      <div style="font-size:11px;color:var(--bb-muted);">Missing a local BooByte host? Install zero-telemetry desktop binaries via Scoop or boobyte.com:</div>
-      <code class="mono" style="font-size:11px;">${escapeHtml(SCOOP_BUCKET_COMMAND)}</code>
-    </div>
-    <div style="display:flex;gap:6px;">
-      <button type="button" class="btn" data-action="copyScoop">Copy Scoop</button>
-      <button type="button" class="btn btn-accent" data-action="openInstall">Install via Scoop / boobyte.com</button>
-    </div>
-  </section>` : ''}
+  ${setupSectionBottom}
 
   <div class="status-banner mono" role="status" aria-live="polite">${lastMessage}</div>
 
@@ -668,6 +854,9 @@ function renderStudioPanelHtml(state, options = {}) {
 }
 
 module.exports = {
+  INSTALL_PS1_COMMAND,
+  PULSE_DEMO_COMMAND,
+  THREADDRIFT_DEMO_COMMAND,
   SCOOP_BUCKET_COMMAND,
   createNonce,
   escapeHtml,

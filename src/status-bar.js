@@ -110,7 +110,11 @@ function formatStatusBarSnapshot(snapshot, { enabled = false } = {}) {
   ];
 
   if (anyOffline) {
-    tooltipLines.push('Offline host? Click to open Studio Panel or Install via Scoop / boobyte.com.');
+    tooltipLines.push(
+      onlineCount === 0
+        ? 'No local hosts running yet. Click to open Setup (1-line installer, demos, or Install via Scoop / boobyte.com).'
+        : 'Offline host? Click to open Studio Panel or Install via Scoop / boobyte.com.'
+    );
   } else {
     tooltipLines.push('Click to open BooByte Studio Companion Panel.');
   }

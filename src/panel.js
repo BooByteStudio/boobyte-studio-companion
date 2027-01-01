@@ -798,6 +798,11 @@ function renderStudioPanelHtml(state, options = {}) {
         <span class="action-sub">Zero-upload scan for secrets, 0.0.0.0 binds, remote URLs, and shell args.</span>
       </button>
 
+      <button type="button" class="action-btn primary" data-action="openTechWire">
+        <span class="action-title">Browse Gritty AI Tech Wire (2x Daily) <span class="kbd">Ctrl+Alt+W</span></span>
+        <span class="action-sub">Signal Score, upvotes, comments, and Why It Matters across 6 AI categories.</span>
+      </button>
+
       <button type="button" class="action-btn" data-action="dictateVox">
         <span class="action-title">${voxRecording ? 'Stop Vox Dictation & Insert' : 'Dictate with Vox (:8690)'} <span class="kbd">V</span></span>
         <span class="action-sub">100% offline Whisper dictation inserted at editor cursor.</span>
@@ -842,7 +847,7 @@ function renderStudioPanelHtml(state, options = {}) {
     </div>
 
     <div id="shortcuts-overlay" class="shortcuts-overlay mono">
-      Shortcuts inside panel: [R] Refresh loopback hosts | [F] Search ThreadDrift | [M] Wire MCP | [A] Audit MCP Config | [V] Toggle Vox Dictation | [B] Beam Active File | [1] Flash Pass | [2] Flash Fail | [?] Toggle this legend
+      Shortcuts inside panel: [R] Refresh loopback hosts | [F] Search ThreadDrift | [M] Wire MCP | [A] Audit MCP Config | [W] AI Tech Wire | [V] Toggle Vox Dictation | [B] Beam Active File | [1] Flash Pass | [2] Flash Fail | [?] Toggle this legend
     </div>
   </section>
 
@@ -892,6 +897,7 @@ function renderStudioPanelHtml(state, options = {}) {
         else if (k === 'f') send('searchThreads');
         else if (k === 'm') send('wireMcp');
         else if (k === 'a') send('auditMcp');
+        else if (k === 'w') send('openTechWire');
         else if (k === 'v') send('dictateVox');
         else if (k === 'b') send('beamFile');
         else if (k === '1') send('flashPass');

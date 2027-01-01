@@ -1,7 +1,7 @@
 'use strict';
 
 // BooByte Studio Companion VS Code & Open VSX extension entrypoint.
-// Strictly 127.0.0.1 loopback only, zero telemetry, zero silent config overwrites.
+// Strict 127.0.0.1 loopback for local hosts + user-invoked boobyte.com/api/v1/news wire only. Zero telemetry.
 
 const fs = require('node:fs');
 const path = require('node:path');
@@ -38,10 +38,21 @@ const {
   auditWorkspaceMcpFiles,
   formatWorkspaceAuditMarkdown,
 } = require('./mcp-audit');
+const {
+  TECH_WIRE_NEWS_HOME_URL,
+  TECH_WIRE_CURL_COMMAND,
+  validateDiscussionHttpsUrl,
+  validatePrimarySourceHttpsUrl,
+  serializeWireItemJson,
+  fetchTechWireFeed,
+  isValidTechWireMessage,
+  renderTechWirePanelHtml,
+} = require('./tech-wire');
 
 const EXTERNAL_LINKS = Object.freeze({
   install: 'https://boobyte.com',
   mcpDocs: 'https://boobyte.com/mcp',
+  news: TECH_WIRE_NEWS_HOME_URL,
   pricing: 'https://boobyte.com/pricing',
   github: 'https://github.com/BooByteStudio',
 });
@@ -51,6 +62,7 @@ const ALLOWED_PANEL_MESSAGES = new Set([
   'searchThreads',
   'wireMcp',
   'auditMcp',
+  'openTechWire',
   'dictateVox',
   'beamFile',
   'flashPass',
@@ -109,7 +121,22 @@ function getActiveSavedFilePath() {
 function openExternalUrl(key) {
   const target = EXTERNAL_LINKS[key];
   if (!target) return;
-  vscode.env.openExternal(vscode.Uri.parse(target));
+  vscode.env.openExternal(vscode.Uri.parse(target, true));
+}
+
+function openValidatedHttpsExternal(rawUrl, validatorFn) {
+  const safeUrl = validatorFn(rawUrl);
+  if (!safeUrl) {
+    vscode.window.showWarningMessage('Blocked non-HTTPS or untrusted external URL.');
+    return false;
+  }
+  const uri = vscode.Uri.parse(safeUrl, true);
+  if (!uri || uri.scheme !== 'https') {
+    vscode.window.showWarningMessage('Blocked non-HTTPS URI scheme.');
+    return false;
+  }
+  vscode.env.openExternal(uri);
+  return true;
 }
 
 function activate(context) {
@@ -119,10 +146,24 @@ function activate(context) {
   let voxRecording = false;
   let studioPanel = null;
   let panelStatusMessage = '';
+  let techWirePanel = null;
+  let lastTechWireFeed = null;
+  let techWireStatusMessage = '';
 
   const statusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 95);
   statusBarItem.command = 'boobyte.toggleCockpitStatusBar';
   context.subscriptions.push(statusBarItem);
+
+  const techWireStatusBarItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Right, 94);
+  techWireStatusBarItem.command = 'boobyte.openTechWire';
+  techWireStatusBarItem.text = '$(radio-tower) Wire';
+  techWireStatusBarItem.tooltip = [
+    'BooByte: Browse Gritty AI Tech Wire (2x Daily, Ctrl+Alt+W)',
+    'Signal Score, upvotes, comments, and Why It Matters.',
+    'Zero background polling - fetches boobyte.com/api/v1/news only on click.',
+  ].join('\n');
+  techWireStatusBarItem.show();
+  context.subscriptions.push(techWireStatusBarItem);
 
   function renderStatusBar() {
     const settings = readSettings();
@@ -603,6 +644,12 @@ function activate(context) {
         action: 'panel',
       },
       {
+        label: '$(radio-tower) Browse Gritty AI Tech Wire (2x Daily)',
+        description: 'Ctrl+Alt+W',
+        detail: 'Open Pure #000000 OLED Signal Score wire from boobyte.com/api/v1/news (15m RAM cache).',
+        action: 'techWire',
+      },
+      {
         label: '$(refresh) Probe Local 127.0.0.1 Hosts Now',
         description: 'Single loopback check',
         detail: 'Checks :8490, :8690, :8765, :8590, and :8791 once on 127.0.0.1.',
@@ -634,6 +681,10 @@ function activate(context) {
     }
     if (pick.action === 'panel') {
       await handleOpenStudioPanel();
+      return;
+    }
+    if (pick.action === 'techWire') {
+      await handleOpenTechWire();
       return;
     }
     if (pick.action === 'probe') {
@@ -743,6 +794,224 @@ function activate(context) {
     renderPanelIfOpen();
   }
 
+  // Command: BooByte: Browse Gritty AI Tech Wire (2x Daily)
+  function renderTechWireIfOpen() {
+    if (!techWirePanel) return;
+    techWirePanel.webview.html = renderTechWirePanelHtml({
+      feed: lastTechWireFeed,
+      statusMessage: techWireStatusMessage,
+    });
+  }
+
+  function findTechWireItemBySlug(slug) {
+    if (!lastTechWireFeed || !Array.isArray(lastTechWireFeed.items)) return null;
+    return lastTechWireFeed.items.find((item) => item && item.slug === slug) || null;
+  }
+
+  async function loadAndRenderTechWire({ forceRefresh = false } = {}) {
+    lastTechWireFeed = await fetchTechWireFeed({ forceRefresh });
+    if (!lastTechWireFeed.ok) {
+      techWireStatusMessage = lastTechWireFeed.error || 'Offline: Unable to reach boobyte.com/api/v1/news.';
+    } else if (forceRefresh && !lastTechWireFeed.staleCache) {
+      techWireStatusMessage = `Refreshed ${lastTechWireFeed.items.length} live signals (${lastTechWireFeed.latencyMs || 0} ms).`;
+    } else {
+      techWireStatusMessage = '';
+    }
+    renderTechWireIfOpen();
+    return lastTechWireFeed;
+  }
+
+  async function handleOpenTechWire() {
+    if (techWirePanel) {
+      techWirePanel.reveal(vscode.ViewColumn.Beside);
+      await loadAndRenderTechWire({ forceRefresh: false });
+      return;
+    }
+
+    techWirePanel = vscode.window.createWebviewPanel(
+      'boobyteTechWire',
+      'BooByte AI Tech Wire (2x Daily)',
+      vscode.ViewColumn.Beside,
+      {
+        enableScripts: true,
+        retainContextWhenHidden: true,
+        localResourceRoots: [],
+      }
+    );
+
+    techWirePanel.onDidDispose(() => {
+      techWirePanel = null;
+    });
+
+    techWirePanel.webview.onDidReceiveMessage(async (msg) => {
+      if (!isValidTechWireMessage(msg)) {
+        return;
+      }
+      switch (msg.type) {
+        case 'refresh':
+          await loadAndRenderTechWire({ forceRefresh: true });
+          break;
+        case 'openDiscuss': {
+          const item = findTechWireItemBySlug(msg.slug);
+          if (!item) return;
+          openValidatedHttpsExternal(item.discussUrl, validateDiscussionHttpsUrl);
+          break;
+        }
+        case 'openSource': {
+          const item = findTechWireItemBySlug(msg.slug);
+          if (!item || !item.primarySourceUrl) {
+            vscode.window.showWarningMessage('No valid HTTPS primary source URL for this signal.');
+            return;
+          }
+          openValidatedHttpsExternal(item.primarySourceUrl, validatePrimarySourceHttpsUrl);
+          break;
+        }
+        case 'copyItemJson': {
+          const item = findTechWireItemBySlug(msg.slug);
+          if (!item) return;
+          await vscode.env.clipboard.writeText(serializeWireItemJson(item));
+          techWireStatusMessage = `Copied clean JSON for "${item.slug}" to clipboard.`;
+          renderTechWireIfOpen();
+          vscode.window.showInformationMessage(`Copied signal JSON (${item.slug}) to clipboard.`);
+          break;
+        }
+        case 'copyFeedJson': {
+          const items = lastTechWireFeed && Array.isArray(lastTechWireFeed.items) ? lastTechWireFeed.items : [];
+          await vscode.env.clipboard.writeText(JSON.stringify(items, null, 2));
+          techWireStatusMessage = `Copied ${items.length} Tech Wire signal items as JSON to clipboard.`;
+          renderTechWireIfOpen();
+          vscode.window.showInformationMessage(`Copied ${items.length} Tech Wire signals as JSON.`);
+          break;
+        }
+        case 'copyCurl':
+          await vscode.env.clipboard.writeText(TECH_WIRE_CURL_COMMAND);
+          techWireStatusMessage = 'Copied Tech Wire curl command to clipboard.';
+          renderTechWireIfOpen();
+          vscode.window.showInformationMessage('Copied Tech Wire curl command to clipboard.');
+          break;
+        case 'openNewsHome':
+          openValidatedHttpsExternal(TECH_WIRE_NEWS_HOME_URL, validateDiscussionHttpsUrl);
+          break;
+        case 'openQuickPick':
+          await handleQuickPickTechWire();
+          break;
+        default:
+          break;
+      }
+    });
+
+    await loadAndRenderTechWire({ forceRefresh: false });
+  }
+
+  // Command: BooByte: QuickPick AI Tech Wire (2x Daily)
+  async function handleQuickPickTechWire() {
+    const qp = vscode.window.createQuickPick();
+    qp.title = 'BooByte Gritty AI Tech Wire (2x Daily - 06:00 & 18:00 CST)';
+    qp.placeholder = 'Filter signals by model, harness, benchmark, category, or hardware...';
+    qp.matchOnDescription = true;
+    qp.matchOnDetail = true;
+    qp.busy = true;
+    let disposed = false;
+    qp.show();
+
+    const feed = await fetchTechWireFeed({ forceRefresh: false });
+    if (disposed) return;
+    lastTechWireFeed = feed;
+    qp.busy = false;
+
+    if (!feed.ok || !Array.isArray(feed.items) || feed.items.length === 0) {
+      qp.items = [
+        {
+          label: '$(cloud-offline) Tech Wire Offline',
+          description: 'boobyte.com/api/v1/news unreachable',
+          detail: feed.error || 'Check your internet connection and select to open the Tech Wire panel.',
+          wireAction: 'openPanel',
+          alwaysShow: true,
+        },
+        {
+          label: '$(globe) Open boobyte.com/news in Browser',
+          description: 'https://boobyte.com/news',
+          detail: 'Open the web AI Tech Wire directly in your external browser.',
+          wireAction: 'openNewsHome',
+          alwaysShow: true,
+        },
+      ];
+    } else {
+      qp.items = [
+        {
+          label: '$(layout-panel) Open Full AI Tech Wire OLED Panel (Category Tabs + Why It Matters)',
+          description: `${feed.items.length} signals${feed.fromCache ? ' | RAM cache' : ` | ${feed.latencyMs || 0} ms`}`,
+          detail: 'Filter across ALL, BENCHMARKS, CODING AGENTS, LOCAL AI, MODELS, and HARDWARE.',
+          wireAction: 'openPanel',
+        },
+        ...feed.items.map((item) => ({
+          label: `[${item.score}] ${item.title}`,
+          description: `[${item.categoryLabel}] \u25B2 ${item.upvotes} | \uD83D\uDCAC ${item.comments} | ${item.source}`,
+          detail: item.whyItMatters ? `Why it matters: ${item.whyItMatters}` : (item.summary || ''),
+          wireItem: item,
+        })),
+      ];
+    }
+
+    qp.onDidAccept(async () => {
+      const picked = qp.selectedItems[0];
+      if (!picked) return;
+      qp.hide();
+
+      if (picked.wireAction === 'openPanel') {
+        await handleOpenTechWire();
+        return;
+      }
+      if (picked.wireAction === 'openNewsHome') {
+        openValidatedHttpsExternal(TECH_WIRE_NEWS_HOME_URL, validateDiscussionHttpsUrl);
+        return;
+      }
+      if (picked.wireItem) {
+        const item = picked.wireItem;
+        const actions = [
+          {
+            label: '$(comment-discussion) Upvote & Discuss on boobyte.com/news',
+            description: item.discussUrl,
+            detail: `Signal ${item.score} | \u25B2 ${item.upvotes} upvotes | \uD83D\uDCAC ${item.comments} comments`,
+            act: 'discuss',
+          },
+        ];
+        if (item.primarySourceUrl) {
+          actions.push({
+            label: '$(link-external) Open Primary Source',
+            description: item.primarySourceUrl,
+            detail: item.source,
+            act: 'source',
+          });
+        }
+        actions.push({
+          label: '$(copy) Copy JSON',
+          description: item.slug,
+          detail: 'Copy sanitized signal item JSON to clipboard.',
+          act: 'copy',
+        });
+
+        const next = await vscode.window.showQuickPick(actions, {
+          title: item.title,
+        });
+        if (!next) return;
+        if (next.act === 'discuss') {
+          openValidatedHttpsExternal(item.discussUrl, validateDiscussionHttpsUrl);
+        } else if (next.act === 'source' && item.primarySourceUrl) {
+          openValidatedHttpsExternal(item.primarySourceUrl, validatePrimarySourceHttpsUrl);
+        } else if (next.act === 'copy') {
+          await vscode.env.clipboard.writeText(serializeWireItemJson(item));
+          vscode.window.showInformationMessage(`Copied signal JSON (${item.slug}) to clipboard.`);
+        }
+      }
+    });
+
+    qp.onDidHide(() => {
+      disposed = true;
+      qp.dispose();
+    });
+  }
+
   // Command 4: BooByte: Open Studio Companion Panel
   async function handleOpenStudioPanel() {
     if (studioPanel) {
@@ -783,6 +1052,9 @@ function activate(context) {
           break;
         case 'auditMcp':
           await handleAuditWorkspaceMcpConfig();
+          break;
+        case 'openTechWire':
+          await handleOpenTechWire();
           break;
         case 'dictateVox':
           await handleDictateWithVox();
@@ -863,6 +1135,8 @@ function activate(context) {
     vscode.commands.registerCommand('boobyte.searchThreads', handleSearchThreads),
     vscode.commands.registerCommand('boobyte.wireMcpServers', handleWireMcpServers),
     vscode.commands.registerCommand('boobyte.auditWorkspaceMcpConfig', handleAuditWorkspaceMcpConfig),
+    vscode.commands.registerCommand('boobyte.openTechWire', handleOpenTechWire),
+    vscode.commands.registerCommand('boobyte.quickPickTechWire', handleQuickPickTechWire),
     vscode.commands.registerCommand('boobyte.toggleCockpitStatusBar', handleCockpitStatusBarMenu),
     vscode.commands.registerCommand('boobyte.openStudioPanel', handleOpenStudioPanel),
     vscode.commands.registerCommand('boobyte.dictateWithVox', handleDictateWithVox),

@@ -110,6 +110,8 @@ function verifyManifest(errors) {
     'boobyte.searchThreads',
     'boobyte.wireMcpServers',
     'boobyte.auditWorkspaceMcpConfig',
+    'boobyte.openTechWire',
+    'boobyte.quickPickTechWire',
     'boobyte.toggleCockpitStatusBar',
     'boobyte.openStudioPanel',
   ]) {
@@ -122,6 +124,14 @@ function verifyManifest(errors) {
   const searchKb = keybindings.find((k) => k.command === 'boobyte.searchThreads');
   if (!searchKb || String(searchKb.key || '').toLowerCase() !== 'ctrl+alt+f') {
     fail(errors, 'Missing default ctrl+alt+f keybinding for boobyte.searchThreads');
+  }
+  const wireKb = keybindings.find((k) => k.command === 'boobyte.openTechWire');
+  if (
+    !wireKb ||
+    String(wireKb.key || '').toLowerCase() !== 'ctrl+alt+w' ||
+    String(wireKb.mac || '').toLowerCase() !== 'cmd+alt+w'
+  ) {
+    fail(errors, 'Missing default ctrl+alt+w / cmd+alt+w keybinding for boobyte.openTechWire');
   }
 
   const props = pkg.contributes && pkg.contributes.configuration && pkg.contributes.configuration.properties
@@ -148,29 +158,7 @@ function verifySyntax(files, errors) {
   return jsFiles.length;
 }
 
-function verifyNetworkAndWebviewSecurity(errors) {
-  const srcDir = path.join(ROOT, 'src');
-  const srcFiles = walkFiles(srcDir).filter((f) => f.endsWith('.js'));
-
-  for (const file of srcFiles) {
-    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
-    const content = fs.readFileSync(file, 'utf8');
-
-    if (rel !== 'src/loopback.js') {
-      for (const pat of FORBIDDEN_NET_PATTERNS) {
-        if (pat.test(content)) {
-          fail(errors, `Network boundary violation in ${rel}: matched ${pat}`);
-        }
-      }
-    }
-  }
-
-  const loopbackContent = fs.readFileSync(path.join(srcDir, 'loopback.js'), 'utf8');
-  if (!loopbackContent.includes("const LOOPBACK_HOST = '127.0.0.1'")) {
-    fail(errors, 'src/loopback.js must pin LOOPBACK_HOST strictly to 127.0.0.1');
-  }
-
-  const panelContent = fs.readFileSync(path.join(srcDir, 'panel.js'), 'utf8');
+function verifyWebviewModule(fileContent, relLabel, errors) {
   for (const requiredToken of [
     '--vscode-editor-background',
     '--vscode-editor-foreground',
@@ -187,19 +175,63 @@ function verifyNetworkAndWebviewSecurity(errors) {
     "form-action 'none'",
     "connect-src 'none'",
   ]) {
-    if (!panelContent.includes(requiredToken)) {
-      fail(errors, `src/panel.js missing required theme/CSP token: ${requiredToken}`);
+    if (!fileContent.includes(requiredToken)) {
+      fail(errors, `${relLabel} missing required theme/CSP token: ${requiredToken}`);
     }
   }
-  if (panelContent.includes("'unsafe-inline'")) {
-    fail(errors, "src/panel.js must not allow 'unsafe-inline' in CSP");
+  if (fileContent.includes("'unsafe-inline'")) {
+    fail(errors, `${relLabel} must not allow 'unsafe-inline' in CSP`);
   }
-  if (/\bonclick\s*=/i.test(panelContent)) {
-    fail(errors, 'src/panel.js must not use inline onclick handlers');
+  if (/\bonclick\s*=/i.test(fileContent) || /<[a-z][a-z0-9-]*\b[^<>]*\son[a-z]+\s*=/i.test(fileContent)) {
+    fail(errors, `${relLabel} must not use inline on*= event handlers`);
   }
-  if (/\bstyle\s*=\s*"/i.test(panelContent)) {
-    fail(errors, 'src/panel.js must not use inline style attributes');
+  if (/\bstyle\s*=\s*"/i.test(fileContent)) {
+    fail(errors, `${relLabel} must not use inline style attributes`);
   }
+}
+
+function verifyNetworkAndWebviewSecurity(errors) {
+  const srcDir = path.join(ROOT, 'src');
+  const srcFiles = walkFiles(srcDir).filter((f) => f.endsWith('.js'));
+  const allowedNetModules = new Set(['src/loopback.js', 'src/tech-wire.js']);
+
+  for (const file of srcFiles) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const content = fs.readFileSync(file, 'utf8');
+
+    if (!allowedNetModules.has(rel)) {
+      for (const pat of FORBIDDEN_NET_PATTERNS) {
+        if (pat.test(content)) {
+          fail(errors, `Network boundary violation in ${rel}: matched ${pat}`);
+        }
+      }
+    }
+  }
+
+  const loopbackContent = fs.readFileSync(path.join(srcDir, 'loopback.js'), 'utf8');
+  if (!loopbackContent.includes("const LOOPBACK_HOST = '127.0.0.1'")) {
+    fail(errors, 'src/loopback.js must pin LOOPBACK_HOST strictly to 127.0.0.1');
+  }
+
+  const techWirePath = path.join(srcDir, 'tech-wire.js');
+  if (!fs.existsSync(techWirePath)) {
+    fail(errors, 'Missing src/tech-wire.js');
+  } else {
+    const techWireContent = fs.readFileSync(techWirePath, 'utf8');
+    if (!techWireContent.includes("const TECH_WIRE_API_URL = 'https://boobyte.com/api/v1/news?limit=30'")) {
+      fail(errors, 'src/tech-wire.js must pin TECH_WIRE_API_URL strictly to https://boobyte.com/api/v1/news?limit=30');
+    }
+    if (!techWireContent.includes("const TECH_WIRE_ALLOWED_HOST = 'boobyte.com'")) {
+      fail(errors, 'src/tech-wire.js must pin TECH_WIRE_ALLOWED_HOST strictly to boobyte.com');
+    }
+    if (/\brequire\s*\(\s*['"](?:node:)?http['"]\s*\)/.test(techWireContent)) {
+      fail(errors, 'src/tech-wire.js must use HTTPS only (node:http is forbidden)');
+    }
+    verifyWebviewModule(techWireContent, 'src/tech-wire.js', errors);
+  }
+
+  const panelContent = fs.readFileSync(path.join(srcDir, 'panel.js'), 'utf8');
+  verifyWebviewModule(panelContent, 'src/panel.js', errors);
 }
 
 function verifyHygiene(files, errors) {
@@ -254,7 +286,7 @@ function main() {
 
   console.log(
     `BooByte Studio Companion v${pkg.version} build & verify PASSED` +
-    ` (${syntaxCount} JS files checked, ${hygieneCount} text files audited, 0 runtime deps, 127.0.0.1-only, 0 dashes, 0 secrets${STRICT ? ', strict' : ''}).`
+    ` (${syntaxCount} JS files checked, ${hygieneCount} text files audited, 0 runtime deps, pinned loopback + Tech Wire HTTPS boundary, 0 dashes, 0 secrets${STRICT ? ', strict' : ''}).`
   );
 }
 

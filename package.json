@@ -1,7 +1,7 @@
 {
   "name": "boobyte-studio-companion",
   "displayName": "BooByte Studio Companion",
-  "description": "Local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity: ThreadDrift FTS5 thread search, 1-click local MCP wiring, opt-in 127.0.0.1 hardware status bar, and FireFly build auras. Zero cloud, zero telemetry.",
+  "description": "Local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity: ThreadDrift FTS5 thread search, 1-click local MCP wiring, 2x-daily gritty AI Tech Wire, opt-in 127.0.0.1 hardware status bar, and FireFly build auras. Zero telemetry.",
   "version": "1.0.0",
   "publisher": "BooByteStudio",
   "license": "MIT",
@@ -42,7 +42,8 @@
     "whisper",
     "govee",
     "offline",
-    "privacy"
+    "privacy",
+    "ai-news"
   ],
   "activationEvents": [
     "onStartupFinished"
@@ -54,7 +55,7 @@
     "compile": "node ./scripts/build.js",
     "build": "node ./scripts/build.js",
     "verify": "node ./scripts/build.js --strict",
-    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/mcp-audit.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/threaddrift-and-panel.test.js",
+    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/mcp-audit.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/tech-wire.test.js ./test/threaddrift-and-panel.test.js",
     "vscode:prepublish": "node ./scripts/build.js --strict"
   },
   "contributes": {
@@ -70,6 +71,14 @@
       {
         "command": "boobyte.auditWorkspaceMcpConfig",
         "title": "BooByte: Audit Workspace MCP Config (Local RAM)"
+      },
+      {
+        "command": "boobyte.openTechWire",
+        "title": "BooByte: Browse Gritty AI Tech Wire (2x Daily)"
+      },
+      {
+        "command": "boobyte.quickPickTechWire",
+        "title": "BooByte: QuickPick AI Tech Wire (2x Daily)"
       },
       {
         "command": "boobyte.toggleCockpitStatusBar",
@@ -101,6 +110,11 @@
         "command": "boobyte.searchThreads",
         "key": "ctrl+alt+f",
         "mac": "cmd+alt+f"
+      },
+      {
+        "command": "boobyte.openTechWire",
+        "key": "ctrl+alt+w",
+        "mac": "cmd+alt+w"
       }
     ],
     "configuration": {

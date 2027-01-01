@@ -345,6 +345,8 @@ test('renderStudioPanelHtml surfaces escaped JOAT P2 sleep downclock warning and
   assert.ok(html.includes('Disable CUDA Force P2 &lt;script&gt;x&lt;/script&gt;'));
   assert.ok(html.includes('data-action="auditMcp"'));
   assert.ok(html.includes('Audit Workspace MCP Config (Local RAM)'));
+  assert.ok(html.includes('data-action="openTechWire"'));
+  assert.ok(html.includes('Browse Gritty AI Tech Wire (2x Daily)'));
   assert.equal(html.includes("'unsafe-inline'"), false);
   assert.equal(/\bstyle\s*=\s*"/i.test(html), false);
 });

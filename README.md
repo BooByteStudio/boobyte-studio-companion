@@ -46,19 +46,23 @@ Watch on YouTube: [How to Wire 41 Local MCP Tools in VS Code & Cursor in 1 Click
   - **OpenCode / SAI** (`opencode.json` using `"mcp"`)
 - **Zero silent overwrites:** Always lets you copy to clipboard, preview in an unsaved tab, or perform a strictly user-confirmed non-destructive merge that preserves all existing non-BooByte entries.
 
-### 3. Opt-In Live Local Cockpit Status Bar (`127.0.0.1` Only)
+### 3. Audit Workspace MCP Config (Local RAM, Zero Bytes Uploaded)
+- Run **BooByte: Audit Workspace MCP Config (Local RAM)** (or press `[A]` inside the Companion panel) to scan `.cursor/mcp.json`, `.vscode/mcp.json`, `.mcp.json`, `mcp.json`, and `opencode.json` (including UTF-8 BOM and JSONC comments) strictly in local RAM.
+- Flags hardcoded API keys/tokens (auto-redacted before display), `0.0.0.0` wildcard binds, non-loopback HTTP/WS endpoints, shell wrappers/injection args, and unpinned `@latest` package runners with an `A+` to `F` scorecard and remediation steps.
+
+### 4. Opt-In Live Local Cockpit Status Bar (`127.0.0.1` Only)
 - Disabled by default (`boobyte.cockpit.enableLiveStatusBar: false`) so zero loopback requests run until you opt in.
 - When enabled, polls strictly `127.0.0.1` with zero outbound internet calls:
-  - `:8490` **JOAT**: GPU temperature and VRAM used/total
+  - `:8490` **JOAT**: GPU temperature, VRAM used/total, and NVIDIA `pState` / `p2ComputeDownclockDetected` sleep clamping warnings
   - `:8690` **Vox**: Offline Whisper readiness and active recording indicator
   - `:8765` **FireFly**: Ambient screen-sync / idle state
   - `:8590` **Beam**: Paired phone count
   - `:8791` **Pulse**: New activity / delta badge
 - Degrades gracefully whenever any local host is offline with a 1-click **Install via Scoop / boobyte.com** link.
 
-### 4. Theme-Adaptive Studio Companion Panel
+### 5. Theme-Adaptive Studio Companion Panel
 - Built strictly with native VS Code Light and Dark theme CSS variables (`--vscode-editor-background`, `--vscode-editor-foreground`, `--vscode-panel-border`) and BooByte's surgical **Signal Orange (`#FF4F17`)** accent.
-- Live 5-host loopback status grid, tabular-nums telemetry, keyboard shortcuts (`[R]`, `[F]`, `[M]`, `[V]`, `[B]`, `[1]`, `[2]`, `[?]`), and quick actions:
+- Live 5-host loopback status grid, tabular-nums telemetry, keyboard shortcuts (`[R]`, `[F]`, `[M]`, `[A]`, `[V]`, `[B]`, `[1]`, `[2]`, `[?]`), and quick actions:
   - **Dictate with Vox (`:8690`):** Start/stop local offline Whisper dictation and insert scrubbed text right at your editor cursor.
   - **Flash FireFly on Build Pass/Fail (`:8765`):** Manual pass/fail aura flashes plus an opt-in VS Code `onDidEndTaskProcess` hook (`boobyte.firefly.flashOnTaskEnd`).
   - **Beam Active File to Phone (`:8590`):** Sends your active saved file over pinned local LAN while hard-blocking `.env`, `.pem`, `.key`, `id_rsa`, credential vaults, UNC paths, and Windows system folders.

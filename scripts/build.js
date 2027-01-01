@@ -109,6 +109,7 @@ function verifyManifest(errors) {
   for (const reqCmd of [
     'boobyte.searchThreads',
     'boobyte.wireMcpServers',
+    'boobyte.auditWorkspaceMcpConfig',
     'boobyte.toggleCockpitStatusBar',
     'boobyte.openStudioPanel',
   ]) {

@@ -40,7 +40,30 @@ function renderHostCard(host, installLabel) {
     const gpuName = escapeHtml(host.gpu.name || 'GPU');
     const load = Number.isFinite(host.gpu.loadPct) ? `${Math.round(host.gpu.loadPct)}% load` : '';
     const watts = Number.isFinite(host.gpu.powerW) ? `${Math.round(host.gpu.powerW)} W` : '';
-    extraMeta = `<div class="host-sub">${[gpuName, load, watts].filter(Boolean).join(' | ')}</div>`;
+    const pStateLabel = host.gpu.pState ? escapeHtml(host.gpu.pState) : '';
+    extraMeta = `<div class="host-sub">${[gpuName, load, watts, pStateLabel].filter(Boolean).join(' | ')}</div>`;
+    const p2List = Array.isArray(host.p2DownclockGpus) && host.p2DownclockGpus.length > 0
+      ? host.p2DownclockGpus
+      : (host.p2ComputeDownclockDetected || host.gpu.p2ComputeDownclockDetected
+          ? [{
+              name: host.gpu.name || 'GPU',
+              pState: host.gpu.pState || 'P2',
+              memoryClockMhz: host.gpu.memoryClockMhz,
+              memoryClockMaxMhz: host.gpu.memoryClockMaxMhz,
+              p2DiagnosticHint: host.gpu.p2DiagnosticHint,
+            }]
+          : []);
+    if (p2List.length > 0) {
+      const clamped = p2List[0];
+      const pTag = escapeHtml(clamped.pState || 'P2');
+      const vramClk = Number.isFinite(clamped.memoryClockMhz) && Number.isFinite(clamped.memoryClockMaxMhz)
+        ? ` (VRAM ${Math.round(clamped.memoryClockMhz)}/${Math.round(clamped.memoryClockMaxMhz)} MHz)`
+        : '';
+      const hint = clamped.p2DiagnosticHint
+        ? escapeHtml(clamped.p2DiagnosticHint)
+        : 'Set NVIDIA Power management mode to Prefer maximum performance or disable CUDA - Force P2 State.';
+      extraMeta += `<div class="gpu-warn" role="alert"><div class="gpu-warn-title mono">GPU SLEEP WARNING: ${escapeHtml(clamped.name || 'GPU')} LOCKED IN ${pTag}${escapeHtml(vramClk)}</div><div class="gpu-warn-hint">${hint}</div></div>`;
+    }
   } else if (online && host.id === 'vox') {
     extraMeta = `<div class="host-sub">Offline Whisper | ${host.micCount || 0} mic(s) | ${host.recording ? 'Dictating now' : 'Idle'}</div>`;
   } else if (online && host.id === 'firefly') {
@@ -423,6 +446,28 @@ function renderStudioPanelHtml(state, options = {}) {
       white-space: nowrap;
     }
 
+    .gpu-warn {
+      padding: 6px 8px;
+      border: 1px solid var(--bb-accent);
+      border-left: 3px solid var(--bb-accent);
+      background: var(--bb-accent-soft);
+      border-radius: 2px;
+      font-size: 11px;
+      line-height: 1.35;
+    }
+
+    .gpu-warn-title {
+      font-weight: 700;
+      color: var(--bb-accent);
+      font-size: 10px;
+      letter-spacing: 0.04em;
+    }
+
+    .gpu-warn-hint {
+      color: var(--bb-fg);
+      margin-top: 2px;
+    }
+
     .host-foot {
       margin-top: auto;
       padding-top: 6px;
@@ -748,6 +793,11 @@ function renderStudioPanelHtml(state, options = {}) {
         <span class="action-sub">VS Code, Cursor, Claude Code, OpenCode (user-confirmed merge).</span>
       </button>
 
+      <button type="button" class="action-btn primary" data-action="auditMcp">
+        <span class="action-title">Audit Workspace MCP Config (Local RAM) <span class="kbd">A</span></span>
+        <span class="action-sub">Zero-upload scan for secrets, 0.0.0.0 binds, remote URLs, and shell args.</span>
+      </button>
+
       <button type="button" class="action-btn" data-action="dictateVox">
         <span class="action-title">${voxRecording ? 'Stop Vox Dictation & Insert' : 'Dictate with Vox (:8690)'} <span class="kbd">V</span></span>
         <span class="action-sub">100% offline Whisper dictation inserted at editor cursor.</span>
@@ -792,7 +842,7 @@ function renderStudioPanelHtml(state, options = {}) {
     </div>
 
     <div id="shortcuts-overlay" class="shortcuts-overlay mono">
-      Shortcuts inside panel: [R] Refresh loopback hosts | [F] Search ThreadDrift | [M] Wire MCP | [V] Toggle Vox Dictation | [B] Beam Active File | [1] Flash Pass | [2] Flash Fail | [?] Toggle this legend
+      Shortcuts inside panel: [R] Refresh loopback hosts | [F] Search ThreadDrift | [M] Wire MCP | [A] Audit MCP Config | [V] Toggle Vox Dictation | [B] Beam Active File | [1] Flash Pass | [2] Flash Fail | [?] Toggle this legend
     </div>
   </section>
 
@@ -841,6 +891,7 @@ function renderStudioPanelHtml(state, options = {}) {
         if (k === 'r') send('refresh');
         else if (k === 'f') send('searchThreads');
         else if (k === 'm') send('wireMcp');
+        else if (k === 'a') send('auditMcp');
         else if (k === 'v') send('dictateVox');
         else if (k === 'b') send('beamFile');
         else if (k === '1') send('flashPass');

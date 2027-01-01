@@ -54,7 +54,7 @@
     "compile": "node ./scripts/build.js",
     "build": "node ./scripts/build.js",
     "verify": "node ./scripts/build.js --strict",
-    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/threaddrift-and-panel.test.js",
+    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/mcp-audit.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/threaddrift-and-panel.test.js",
     "vscode:prepublish": "node ./scripts/build.js --strict"
   },
   "contributes": {
@@ -66,6 +66,10 @@
       {
         "command": "boobyte.wireMcpServers",
         "title": "BooByte: Wire Local MCP Servers"
+      },
+      {
+        "command": "boobyte.auditWorkspaceMcpConfig",
+        "title": "BooByte: Audit Workspace MCP Config (Local RAM)"
       },
       {
         "command": "boobyte.toggleCockpitStatusBar",

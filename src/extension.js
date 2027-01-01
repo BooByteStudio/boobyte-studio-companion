@@ -34,6 +34,10 @@ const {
   SCOOP_BUCKET_COMMAND,
   renderStudioPanelHtml,
 } = require('./panel');
+const {
+  auditWorkspaceMcpFiles,
+  formatWorkspaceAuditMarkdown,
+} = require('./mcp-audit');
 
 const EXTERNAL_LINKS = Object.freeze({
   install: 'https://boobyte.com',
@@ -46,6 +50,7 @@ const ALLOWED_PANEL_MESSAGES = new Set([
   'refresh',
   'searchThreads',
   'wireMcp',
+  'auditMcp',
   'dictateVox',
   'beamFile',
   'flashPass',
@@ -544,6 +549,36 @@ function activate(context) {
     }
   }
 
+  // Command: BooByte: Audit Workspace MCP Config (Local RAM)
+  async function handleAuditWorkspaceMcpConfig() {
+    const folders = Array.isArray(vscode.workspace.workspaceFolders)
+      ? vscode.workspace.workspaceFolders.map((f) => f.uri.fsPath)
+      : [];
+    const report = auditWorkspaceMcpFiles(folders);
+    const md = formatWorkspaceAuditMarkdown(report);
+    await openMarkdownPreview(md);
+
+    if (report.filesScanned === 0) {
+      panelStatusMessage = 'No workspace MCP config files found (0 bytes uploaded).';
+      renderPanelIfOpen();
+      vscode.window.showInformationMessage('BooByte MCP Audit (Local RAM): No workspace MCP config files found.');
+      return;
+    }
+
+    const totalFindings = report.findings.length;
+    panelStatusMessage = `Workspace MCP Audit: ${report.grade} (${report.score}/100), ${totalFindings} finding(s), 0 bytes uploaded.`;
+    renderPanelIfOpen();
+    if (report.counts.critical > 0 || report.counts.high > 0) {
+      vscode.window.showWarningMessage(
+        `BooByte MCP Audit (Local RAM): Grade ${report.grade} (${report.score}/100) - ${totalFindings} finding(s) across ${report.filesScanned} file(s). 0 bytes uploaded.`
+      );
+    } else {
+      vscode.window.showInformationMessage(
+        `BooByte MCP Audit (Local RAM): Grade ${report.grade} (${report.score}/100) across ${report.filesScanned} file(s). 0 bytes uploaded.`
+      );
+    }
+  }
+
   // Command 3: BooByte: Live Local Cockpit Status Bar
   async function handleCockpitStatusBarMenu() {
     const settings = readSettings();
@@ -746,6 +781,9 @@ function activate(context) {
         case 'wireMcp':
           await handleWireMcpServers();
           break;
+        case 'auditMcp':
+          await handleAuditWorkspaceMcpConfig();
+          break;
         case 'dictateVox':
           await handleDictateWithVox();
           break;
@@ -824,6 +862,7 @@ function activate(context) {
   context.subscriptions.push(
     vscode.commands.registerCommand('boobyte.searchThreads', handleSearchThreads),
     vscode.commands.registerCommand('boobyte.wireMcpServers', handleWireMcpServers),
+    vscode.commands.registerCommand('boobyte.auditWorkspaceMcpConfig', handleAuditWorkspaceMcpConfig),
     vscode.commands.registerCommand('boobyte.toggleCockpitStatusBar', handleCockpitStatusBarMenu),
     vscode.commands.registerCommand('boobyte.openStudioPanel', handleOpenStudioPanel),
     vscode.commands.registerCommand('boobyte.dictateWithVox', handleDictateWithVox),

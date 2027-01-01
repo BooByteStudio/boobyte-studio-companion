@@ -297,3 +297,54 @@ test('renderStudioPanelHtml renders cold-install 0/5 empty state, OLED dark over
   assert.ok(allOnlineHtml.includes('<details class="setup-details">'));
   assert.ok(allOnlineHtml.includes(INSTALL_PS1_COMMAND));
 });
+
+test('renderStudioPanelHtml surfaces escaped JOAT P2 sleep downclock warning and Audit Workspace MCP Config button', () => {
+  const html = renderStudioPanelHtml(
+    {
+      snapshot: {
+        onlineCount: 1,
+        totalCount: 5,
+        pollDurationMs: 7,
+        hosts: {
+          joat: {
+            id: 'joat',
+            name: 'JOAT',
+            port: 8490,
+            online: true,
+            latencyMs: 5,
+            summary: '58C | 18.0/31.8 GB | P2 CLAMP',
+            p2ComputeDownclockDetected: true,
+            p2DownclockGpus: [
+              {
+                index: 0,
+                name: 'RTX 5090',
+                pState: 'P2',
+                memoryClockMhz: 13001,
+                memoryClockMaxMhz: 14001,
+                p2DiagnosticHint: 'Disable CUDA Force P2 <script>x</script>',
+              },
+            ],
+            gpu: { name: 'RTX 5090', tempC: 58, loadPct: 88, powerW: 410, pState: 'P2', p2ComputeDownclockDetected: true },
+          },
+          vox: { id: 'vox', name: 'Vox', port: 8690, online: false },
+          firefly: { id: 'firefly', name: 'FireFly', port: 8765, online: false },
+          beam: { id: 'beam', name: 'Beam', port: 8590, online: false },
+          pulse: { id: 'pulse', name: 'Pulse', port: 8791, online: false },
+        },
+      },
+      liveStatusBarEnabled: true,
+      flashOnTaskEnd: false,
+      activeFileName: 'mcp.json',
+      voxRecording: false,
+    },
+    { nonce: 'p2Nonce001' }
+  );
+
+  assert.ok(html.includes('GPU SLEEP WARNING: RTX 5090 LOCKED IN P2 (VRAM 13001/14001 MHz)'));
+  assert.equal(html.includes('<script>x</script>'), false);
+  assert.ok(html.includes('Disable CUDA Force P2 &lt;script&gt;x&lt;/script&gt;'));
+  assert.ok(html.includes('data-action="auditMcp"'));
+  assert.ok(html.includes('Audit Workspace MCP Config (Local RAM)'));
+  assert.equal(html.includes("'unsafe-inline'"), false);
+  assert.equal(/\bstyle\s*=\s*"/i.test(html), false);
+});

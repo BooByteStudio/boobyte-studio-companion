@@ -2,6 +2,13 @@
 
 All notable changes to **BooByte Studio Companion** are documented in this file.
 
+## [Unreleased]
+
+### Added
+- **Local RAM Workspace MCP Config Audit (`boobyte.auditWorkspaceMcpConfig`):** 1-click command and panel button (`[A]`) scanning `.cursor/mcp.json`, `.vscode/mcp.json`, `.mcp.json`, `mcp.json`, and `opencode.json` strictly read-only in RAM (zero bytes uploaded, zero secrets printed), flagging hardcoded API keys/tokens, `0.0.0.0` wildcard binds, non-loopback URLs, shell wrappers/injection args, and unpinned `@latest` runners.
+- **JOAT NVIDIA P2 Sleep Downclock Warning:** Parses `pState`, `memoryClockMhz`, `memoryClockMaxMhz`, `memoryClockRatioPct`, `throttleReasonsHex`, `p2ComputeDownclockDetected`, and `p2DiagnosticHint` across all GPUs on `:8490`, surfacing Signal Orange GPU sleep warnings in the Companion panel, status bar (`P2!`), and tooltip.
+- **Cold-Install Quick Setup & Strict Nonce CSP:** Replaced raw `ECONNREFUSED` noise with calm `Not running` states, added pure `#000000` OLED dark-theme override, added clipboard-only 1-click installer/demo commands, and tightened CSP with zero `'unsafe-inline'`.
+
 ## [1.0.0] - 2026-12-30
 
 ### Added

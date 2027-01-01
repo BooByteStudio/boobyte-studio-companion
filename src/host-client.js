@@ -88,6 +88,19 @@ async function pollJoat(port, transport) {
   const gpus = bench.ok && bench.json && bench.json.liveFrame && Array.isArray(bench.json.liveFrame.gpus)
     ? bench.json.liveFrame.gpus
     : [];
+  const p2DownclockGpus = gpus
+    .filter((g) => g && g.p2ComputeDownclockDetected === true)
+    .map((g, idx) => ({
+      index: toFiniteNumber(g.index) !== null ? Number(g.index) : idx,
+      name: String(g.name || `GPU ${idx}`),
+      pState: g.pState ? String(g.pState).trim().toUpperCase() : 'P2',
+      memoryClockMhz: toFiniteNumber(g.memoryClockMhz),
+      memoryClockMaxMhz: toFiniteNumber(g.memoryClockMaxMhz),
+      memoryClockRatioPct: toFiniteNumber(g.memoryClockRatioPct),
+      throttleReasonsHex: g.throttleReasonsHex ? String(g.throttleReasonsHex) : null,
+      p2DiagnosticHint: g.p2DiagnosticHint ? String(g.p2DiagnosticHint) : null,
+    }));
+
   const primaryGpu = gpus[0] || null;
   const gpu = primaryGpu
     ? {
@@ -98,8 +111,17 @@ async function pollJoat(port, transport) {
         vramPct: toFiniteNumber(primaryGpu.vramPct),
         loadPct: toFiniteNumber(primaryGpu.loadPct),
         powerW: toFiniteNumber(primaryGpu.powerW),
+        pState: primaryGpu.pState ? String(primaryGpu.pState).trim().toUpperCase() : null,
+        memoryClockMhz: toFiniteNumber(primaryGpu.memoryClockMhz),
+        memoryClockMaxMhz: toFiniteNumber(primaryGpu.memoryClockMaxMhz),
+        memoryClockRatioPct: toFiniteNumber(primaryGpu.memoryClockRatioPct),
+        throttleReasonsHex: primaryGpu.throttleReasonsHex ? String(primaryGpu.throttleReasonsHex) : null,
+        p2ComputeDownclockDetected: Boolean(primaryGpu.p2ComputeDownclockDetected),
+        p2DiagnosticHint: primaryGpu.p2DiagnosticHint ? String(primaryGpu.p2DiagnosticHint) : null,
       }
     : null;
+
+  const p2ComputeDownclockDetected = p2DownclockGpus.length > 0;
 
   let summary = `v${health.json.version || '?'}`;
   if (gpu && (gpu.tempC !== null || gpu.vramUsedGb !== null)) {
@@ -112,6 +134,10 @@ async function pollJoat(port, transport) {
       summary = parts.join(' | ');
     }
   }
+  if (p2ComputeDownclockDetected) {
+    const clampedTag = p2DownclockGpus[0].pState || 'P2';
+    summary = `${summary} | ${clampedTag} CLAMP`;
+  }
 
   return {
     id: 'joat',
@@ -123,6 +149,8 @@ async function pollJoat(port, transport) {
     version: String(health.json.version || ''),
     host: String(health.json.host || ''),
     gpu,
+    p2ComputeDownclockDetected,
+    p2DownclockGpus,
     summary,
   };
 }

@@ -6,15 +6,20 @@
 function formatJoatSegment(joat) {
   if (!joat || !joat.online) return null;
   const g = joat.gpu;
+  const p2Alert = Boolean(joat.p2ComputeDownclockDetected || (g && g.p2ComputeDownclockDetected));
+  const pStateTag = (joat.p2DownclockGpus && joat.p2DownclockGpus[0] && joat.p2DownclockGpus[0].pState)
+    || (g && g.pState)
+    || 'P2';
+  const suffix = p2Alert ? ` ${pStateTag}!` : '';
   if (g && (g.tempC !== null || (g.vramUsedGb !== null && g.vramTotalGb !== null && g.vramTotalGb > 0))) {
     const bits = [];
     if (g.tempC !== null) bits.push(`${Math.round(g.tempC)}C`);
     if (g.vramUsedGb !== null && g.vramTotalGb !== null && g.vramTotalGb > 0) {
       bits.push(`${g.vramUsedGb.toFixed(1)}/${g.vramTotalGb.toFixed(1)}G`);
     }
-    return `GPU ${bits.join(' ')}`;
+    return `GPU ${bits.join(' ')}${suffix}`;
   }
-  return 'JOAT OK';
+  return `JOAT OK${suffix}`;
 }
 
 function formatVoxSegment(vox) {
@@ -108,6 +113,14 @@ function formatStatusBarSnapshot(snapshot, { enabled = false } = {}) {
     hostLine(beam),
     hostLine(pulse),
   ];
+
+  if (joat && joat.online && (joat.p2ComputeDownclockDetected || (joat.gpu && joat.gpu.p2ComputeDownclockDetected))) {
+    const clamped = (Array.isArray(joat.p2DownclockGpus) && joat.p2DownclockGpus.length > 0)
+      ? joat.p2DownclockGpus[0]
+      : joat.gpu;
+    const pTag = (clamped && clamped.pState) ? clamped.pState : 'P2';
+    tooltipLines.push(`WARN: NVIDIA ${pTag} sleep downclock detected on ${clamped && clamped.name ? clamped.name : 'GPU'}. Open Studio Panel for fix hint.`);
+  }
 
   if (anyOffline) {
     tooltipLines.push(

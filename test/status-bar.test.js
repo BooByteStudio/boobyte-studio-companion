@@ -248,3 +248,62 @@ test('cold-install 0/5 hosts strips raw ECONNREFUSED errors across pollAllHosts,
   assert.equal(beam.error.includes('ECONNREFUSED'), false);
   assert.match(beam.error, /not running/i);
 });
+
+test('pollAllHosts and formatStatusBarSnapshot surface JOAT dual-GPU pState and p2ComputeDownclockDetected warnings', async () => {
+  const snap = await pollAllHosts({}, async (url) => {
+    if (url.includes(':8490/api/v1/health')) {
+      return { ok: true, status: 200, latencyMs: 4, json: { ok: true, version: '2.5.0', host: 'FORGE' } };
+    }
+    if (url.includes(':8490/api/local/benchmark/status')) {
+      return {
+        ok: true,
+        status: 200,
+        latencyMs: 6,
+        json: {
+          liveFrame: {
+            gpus: [
+              {
+                index: 0,
+                name: 'RTX 5090',
+                tempC: 50,
+                vramUsedGb: 2.0,
+                vramTotalGb: 31.8,
+                loadPct: 1,
+                powerW: 34,
+                pState: 'P8',
+                p2ComputeDownclockDetected: false,
+              },
+              {
+                index: 1,
+                name: 'RTX 5060 Ti',
+                tempC: 61,
+                vramUsedGb: 12.1,
+                vramTotalGb: 15.9,
+                loadPct: 92,
+                powerW: 155,
+                pState: 'P2',
+                memoryClockMhz: 13501,
+                memoryClockMaxMhz: 14001,
+                memoryClockRatioPct: 96.4,
+                throttleReasonsHex: '0x0000000000000000',
+                p2ComputeDownclockDetected: true,
+                p2DiagnosticHint: 'Set NVIDIA CUDA - Force P2 State to Off.',
+              },
+            ],
+          },
+        },
+      };
+    }
+    return { ok: false, status: 0, latencyMs: 1, offline: true, error: 'connect ECONNREFUSED' };
+  });
+
+  assert.equal(snap.hosts.joat.p2ComputeDownclockDetected, true);
+  assert.equal(snap.hosts.joat.p2DownclockGpus.length, 1);
+  assert.equal(snap.hosts.joat.p2DownclockGpus[0].name, 'RTX 5060 Ti');
+  assert.equal(snap.hosts.joat.p2DownclockGpus[0].pState, 'P2');
+  assert.match(snap.hosts.joat.summary, /P2 CLAMP/);
+
+  const bar = formatStatusBarSnapshot(snap, { enabled: true });
+  assert.match(bar.text, /GPU 50C 2\.0\/31\.8G P2!/);
+  assert.ok(bar.tooltipLines.some((l) => l.includes('NVIDIA P2 sleep downclock detected on RTX 5060 Ti')));
+});

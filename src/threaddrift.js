@@ -296,12 +296,15 @@ function defaultExecRunner(command, args, timeoutMs, extraEnv = {}) {
     }
     const isWinBatch = process.platform === 'win32' && isBatchExt;
 
+    const childEnv = { ...process.env, NO_COLOR: '1', ...(extraEnv || {}) };
+    delete childEnv.FORCE_COLOR;
+
     const opts = {
       timeout: timeoutMs,
       maxBuffer: MAX_CLI_BUFFER_BYTES,
       windowsHide: true,
       shell: false,
-      env: { ...process.env, NO_COLOR: '1', ...(extraEnv || {}) },
+      env: childEnv,
     };
 
     const finalCmd = isWinBatch ? (process.env.ComSpec || 'cmd.exe') : command;

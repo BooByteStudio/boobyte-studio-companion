@@ -298,8 +298,12 @@ function createEmptyCategoryCounts() {
   };
 }
 
+const MAX_TECH_WIRE_ITEMS = 50;
+const MAX_TECH_WIRE_SCAN_ENTRIES = 250;
+
 /**
  * Parse and sanitize a raw JSON payload from https://boobyte.com/api/v1/news.
+ * Strictly bounds scanned entries (<= 250), retained items (<= 50), and slug set size (<= 50).
  * @param {any} payload
  */
 function parseTechWirePayload(payload) {
@@ -311,8 +315,9 @@ function parseTechWirePayload(payload) {
   const seenSlugs = new Set();
   const items = [];
   const categoryCounts = createEmptyCategoryCounts();
+  const maxScan = Math.min(rawList.length, MAX_TECH_WIRE_SCAN_ENTRIES);
 
-  for (let i = 0; i < rawList.length && items.length < 50; i += 1) {
+  for (let i = 0; i < maxScan && items.length < MAX_TECH_WIRE_ITEMS; i += 1) {
     const entry = rawList[i];
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) continue;
 
@@ -694,9 +699,21 @@ function createTechWireClient(clientOpts = {}) {
     cached = null;
   }
 
+  function getCacheStats() {
+    return {
+      cacheSlots: cached ? 1 : 0,
+      cachedItemCount: cached && cached.parsed && Array.isArray(cached.parsed.items)
+        ? cached.parsed.items.length
+        : 0,
+      maxCacheSlots: 1,
+      maxCachedItems: MAX_TECH_WIRE_ITEMS,
+    };
+  }
+
   return {
     fetchFeed,
     clearCache,
+    getCacheStats,
   };
 }
 
@@ -1484,6 +1501,8 @@ module.exports = {
   TECH_WIRE_TIMEOUT_MS,
   TECH_WIRE_CACHE_TTL_MS,
   TECH_WIRE_MAX_BYTES,
+  MAX_TECH_WIRE_ITEMS,
+  MAX_TECH_WIRE_SCAN_ENTRIES,
   TECH_WIRE_CURL_COMMAND,
   TECH_WIRE_CATEGORIES,
   ALLOWED_TECH_WIRE_MESSAGES,

@@ -494,3 +494,54 @@ test('httpsGetTechWire blocks unpinned hosts before opening a socket and formatT
     assert.equal(/[\u2013\u2014]/.test(msg), false);
   }
 });
+
+test('Wave 4 companion memory bounds: 500 Tech Wire refreshes retain <= 1 cache slot & <= 50 items, and SERVER_MAP stays fixed at 6', async () => {
+  const { MAX_TECH_WIRE_ITEMS, MAX_TECH_WIRE_SCAN_ENTRIES } = require('../src/tech-wire');
+  const { MCP_SERVERS, SERVER_MAP } = require('../src/mcp-config');
+
+  assert.equal(SERVER_MAP.size, 6);
+  assert.equal(MCP_SERVERS.length, 6);
+
+  // Oversized 2,000-entry feed payload is strictly bounded at <= 50 items and <= 250 scanned entries
+  const hugeList = Array.from({ length: 2000 }, (_, idx) => ({
+    slug: `signal-flood-${idx}`,
+    category: 'models',
+    title: `Signal ${idx}`,
+    score: 100,
+  }));
+  const parsedHuge = parseTechWirePayload({ items: hugeList });
+  assert.equal(parsedHuge.items.length, MAX_TECH_WIRE_ITEMS);
+  assert.equal(MAX_TECH_WIRE_ITEMS, 50);
+  assert.equal(MAX_TECH_WIRE_SCAN_ENTRIES, 250);
+
+  // Flood 500 distinct refreshes through createTechWireClient -> strictly 1 cache slot & <= 50 items
+  const client = createTechWireClient({
+    ttlMs: 900000,
+    transport: async () => ({
+      ok: true,
+      status: 200,
+      latencyMs: 2,
+      json: {
+        items: Array.from({ length: 120 }, (_, j) => ({
+          slug: `refresh-item-${j}`,
+          category: 'local-ai',
+          title: `Refresh item ${j}`,
+          score: 90,
+        })),
+      },
+    }),
+  });
+
+  for (let i = 0; i < 500; i += 1) {
+    const feed = await client.fetchFeed({ forceRefresh: true, now: 1000000 + i * 1000 });
+    assert.equal(feed.ok, true);
+    assert.equal(feed.items.length, 50);
+  }
+
+  const stats = client.getCacheStats();
+  assert.equal(stats.cacheSlots, 1);
+  assert.equal(stats.maxCacheSlots, 1);
+  assert.equal(stats.cachedItemCount, 50);
+  client.clearCache();
+  assert.equal(client.getCacheStats().cacheSlots, 0);
+});

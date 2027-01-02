@@ -282,6 +282,7 @@ function generateClaudeCliCommands(serverIds) {
 
 module.exports = {
   MCP_SERVERS,
+  SERVER_MAP,
   CLIENT_FORMATS,
   generateMcpConfig,
   planSafeConfigMerge,

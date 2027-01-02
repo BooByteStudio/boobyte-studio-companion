@@ -9,7 +9,7 @@ const {
   generateClaudeCliCommands,
 } = require('../src/mcp-config');
 
-test('MCP_SERVERS defines all 6 BooByte local servers totaling 41 tools', () => {
+test('MCP_SERVERS defines all 6 BooByte local servers totaling 42 tools', () => {
   const ids = MCP_SERVERS.map((s) => s.id);
   assert.deepEqual(ids, [
     'boobyte-pulse',
@@ -20,7 +20,7 @@ test('MCP_SERVERS defines all 6 BooByte local servers totaling 41 tools', () => 
     'boobyte-vox',
   ]);
   const totalTools = MCP_SERVERS.reduce((sum, s) => sum + s.toolCount, 0);
-  assert.equal(totalTools, 41);
+  assert.equal(totalTools, 42);
 });
 
 test('generateMcpConfig emits valid schemas for VS Code, Cursor, Claude Code, and OpenCode', () => {
@@ -34,7 +34,7 @@ test('generateMcpConfig emits valid schemas for VS Code, Cursor, Claude Code, an
   assert.equal(cursor.format.relativePath, '.cursor/mcp.json');
   assert.deepEqual(Object.keys(cursor.config.mcpServers), ['boobyte-pulse', 'boobyte-firefly']);
   assert.equal(cursor.config.mcpServers['boobyte-firefly'].command, 'python');
-  assert.equal(cursor.totalTools, 15);
+  assert.equal(cursor.totalTools, 16);
 
   const claude = generateMcpConfig('claude-code', ['threaddrift']);
   assert.equal(claude.format.relativePath, '.mcp.json');

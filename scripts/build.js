@@ -188,6 +188,9 @@ function verifyWebviewModule(fileContent, relLabel, errors) {
   if (/\bstyle\s*=\s*"/i.test(fileContent)) {
     fail(errors, `${relLabel} must not use inline style attributes`);
   }
+  if (/#080c14/i.test(fileContent) || /border-radius:\s*1[2-9]px/i.test(fileContent)) {
+    fail(errors, `${relLabel} must use Pure #000000 OLED + crisp 0-2px corners (no #080C14 rounded bento cards)`);
+  }
 }
 
 function verifyNetworkAndWebviewSecurity(errors) {
@@ -270,7 +273,7 @@ function main() {
   verifyNetworkAndWebviewSecurity(errors);
   const hygieneCount = verifyHygiene(allFiles, errors);
 
-  for (const requiredDoc of ['README.md', 'LICENSE', 'CHANGELOG.md', '.vscodeignore']) {
+  for (const requiredDoc of ['README.md', 'CONTRIBUTING.md', 'LICENSE', 'CHANGELOG.md', '.vscodeignore']) {
     if (!fs.existsSync(path.join(ROOT, requiredDoc))) {
       fail(errors, `Missing required packaging file: ${requiredDoc}`);
     }

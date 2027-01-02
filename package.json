@@ -35,9 +35,13 @@
   "keywords": [
     "boobyte",
     "mcp",
+    "mcp-security",
     "local-ai",
     "threaddrift",
+    "cursor",
+    "windsurf",
     "gpu",
+    "vram",
     "telemetry",
     "whisper",
     "govee",

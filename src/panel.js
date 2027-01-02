@@ -789,7 +789,7 @@ function renderStudioPanelHtml(state, options = {}) {
       </button>
 
       <button type="button" class="action-btn primary" data-action="wireMcp">
-        <span class="action-title">Wire Local MCP Servers (6 Servers / 41 Tools) <span class="kbd">M</span></span>
+        <span class="action-title">Wire Local MCP Servers (6 Servers / 42 Tools) <span class="kbd">M</span></span>
         <span class="action-sub">VS Code, Cursor, Claude Code, OpenCode (user-confirmed merge).</span>
       </button>
 

@@ -3,6 +3,7 @@
 .gitignore
 .vscode/**
 .vscode-test/**
+CONTRIBUTING.md
 test/**
 scripts/**
 coverage/**

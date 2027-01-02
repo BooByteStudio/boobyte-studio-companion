@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Security Disclosure
+    url: mailto:support@boobyte.com
+    about: Report security vulnerabilities privately to support@boobyte.com.
+  - name: BooByte Local MCP Suite & Host Installers
+    url: https://boobyte.com/mcp
+    about: Documentation for ThreadDrift, Pulse, JOAT, FireFly, Beam, and Vox.

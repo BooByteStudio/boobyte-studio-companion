@@ -4,9 +4,25 @@
 [![Zero Runtime Dependencies](https://img.shields.io/badge/runtime%20deps-0-22E58A.svg)](./package.json)
 [![CI](https://github.com/BooByteStudio/boobyte-studio-companion/actions/workflows/ci.yml/badge.svg)](https://github.com/BooByteStudio/boobyte-studio-companion/actions/workflows/ci.yml)
 
-**Your local-first AI cockpit inside VS Code, Cursor, Windsurf, and Antigravity.**
+**Your local-first AI cockpit inside VS Code, Cursor, Windsurf, Antigravity, and VSCodium.**
 
-BooByte Studio Companion brings BooByte's zero-telemetry local tools straight into your editor with **zero runtime dependencies**, **strict `127.0.0.1` loopback networking**, **native Light and Dark VS Code theme support**, and **zero silent config overwrites**.
+BooByte Studio Companion brings BooByte's zero-telemetry local tools straight into your editor with **zero runtime dependencies**, **strict `127.0.0.1` loopback networking**, **native Light and Pure `#000000` OLED Dark theme support**, and **zero silent config overwrites**.
+
+---
+
+## Install in 10 Seconds (VS Code, Cursor, Windsurf, Antigravity & Open VSX)
+
+| Editor | Installation Method |
+| :--- | :--- |
+| **VS Code** | Extensions view (`Ctrl+Shift+X` / `Cmd+Shift+X`) -> search **`BooByteStudio.boobyte-studio-companion`** (or `code --install-extension BooByteStudio.boobyte-studio-companion`) |
+| **Cursor / Windsurf / Antigravity / VSCodium** | Built on Open VSX (`BooByteStudio.boobyte-studio-companion`) -> search **`BooByte Studio Companion`** in Extensions, or run `Extensions: Install from VSIX...` with the signed release `.vsix` from [GitHub Releases](https://github.com/BooByteStudio/boobyte-studio-companion/releases) |
+
+### Keyboard Shortcuts Out of the Box
+
+| Shortcut (Windows / Linux) | Shortcut (macOS) | Command |
+| :--- | :--- | :--- |
+| `Ctrl+Alt+F` | `Cmd+Alt+F` | **BooByte: Search Local AI Threads (ThreadDrift)** (`OTP_LEAK_COUNT=0`) |
+| `Ctrl+Alt+W` | `Cmd+Alt+W` | **BooByte: Browse Gritty AI Tech Wire (2x Daily)** (Pure `#000000` OLED + `#FF4F17`) |
 
 ---
 
@@ -14,10 +30,10 @@ BooByte Studio Companion brings BooByte's zero-telemetry local tools straight in
 
 [![Watch BooByte Studio Companion 2-Minute Plain-English How-To](https://i.ytimg.com/vi/z-rtRKa1eHM/maxresdefault.jpg)](https://youtu.be/z-rtRKa1eHM)
 
-Watch on YouTube: [How to Wire 41 Local MCP Tools in VS Code & Cursor in 1 Click (BooByte Studio Companion v1.0)](https://youtu.be/z-rtRKa1eHM)
+Watch on YouTube: [How to Wire Local MCP Tools in VS Code & Cursor in 1 Click (BooByte Studio Companion)](https://youtu.be/z-rtRKa1eHM)
 
-- **Step 01:** Install the zero-dependency `.vsix` inside VS Code, Cursor, Windsurf, or Antigravity in 2 clicks.
-- **Step 02:** Run the 3-step MCP wizard to safely merge all 6 local BooByte MCP servers (41 tools) without silently overwriting existing configs.
+- **Step 01:** Install the zero-dependency extension inside VS Code, Cursor, Windsurf, or Antigravity in 2 clicks.
+- **Step 02:** Run the 3-step MCP wizard to safely merge all 6 local BooByte MCP servers (42 tools) without silently overwriting existing configs.
 - **Step 03:** Press `Ctrl+Alt+F` (`Cmd+Alt+F`) for instant ThreadDrift read-only AI chat search (`OTP_LEAK_COUNT=0`).
 - **Step 04:** Use the native Light/Dark theme-adaptive local cockpit (`127.0.0.1` only) for Vox dictation, FireFly build pass/fail flashes, and blocklisted Beam phone drops, or press `Ctrl+Alt+W` (`Cmd+Alt+W`) for the 2x-daily Gritty AI Tech Wire.
 
@@ -31,11 +47,11 @@ Watch on YouTube: [How to Wire 41 Local MCP Tools in VS Code & Cursor in 1 Click
 - Preserves **defense-in-depth OTP/secret redaction (`OTP_LEAK_COUNT=0`)** across every displayed chapter title, snippet, and excerpt.
 - Includes a 1-click safe offline Demo Mode (`--demo`, zero user files touched) so you can inspect chaptered recall immediately.
 
-### 2. Wire Local MCP Servers (6 Servers, 41 Local Tools)
+### 2. Wire Local MCP Servers (6 Servers, 42 Local Tools)
 - Guided 3-step generator and safe non-destructive merger for all 6 zero-telemetry local BooByte MCP servers:
-  - `boobyte-pulse` (`npx -y boobyte-pulse --mcp`, 5 read-only tools)
+  - `boobyte-pulse` (`npx -y boobyte-pulse --mcp`, 6 read-only tools)
   - `threaddrift` (`npx -y threaddrift --mcp`, 4 read-only tools)
-  - `boobyte-joat` (`Joat.Host.exe --mcp`, 7 local hardware & mixer tools)
+  - `boobyte-joat` (`Joat.Host.exe --mcp` or standalone `npx -y joat-mcp`, 7 local hardware & mixer tools)
   - `boobyte-firefly` (`python -m govee_sync.mcp_server`, 10 room lighting & build aura tools)
   - `boobyte-beam` (`Beam.Host.exe --mcp`, 8 blocklisted LAN PC-to-phone tools)
   - `boobyte-vox` (`Vox.Host.exe --mcp`, 7 offline 99-language Whisper & local LLM tools)
@@ -98,9 +114,9 @@ scoop install boobyte/boobyte-joat boobyte/boobyte-firefly boobyte/boobyte-beam 
 
 ---
 
-## Development & Verification
+## Development, Verification & Contributing
 
-Requires Node.js 18+ (built-in `node --test`, zero external packages):
+Requires Node.js 18+ (built-in `node --test`, zero external packages). See [CONTRIBUTING.md](./CONTRIBUTING.md) for architecture, Pure `#000000` OLED + Signal Orange `#FF4F17` webview rules, and strict network boundary verification:
 
 ```powershell
 npm run build
@@ -111,4 +127,4 @@ npm run verify
 ---
 
 *BooByte: programming, apps, tech news, and reviews that's scary good!*
-Built by **BOOBYTE LLC** - MIT Licensed.
+Copyright (c) 2026-2027 **BOOBYTE LLC** - MIT Licensed.

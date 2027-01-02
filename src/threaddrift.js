@@ -12,6 +12,7 @@ const path = require('node:path');
 const { scrubObject, scrubText } = require('./scrubber');
 
 const READ_ONLY_SUBCOMMANDS = new Set(['status', 'search', 'chapters', 'excerpt', '--demo']);
+const PINNED_THREADDRIFT_PACKAGE = 'threaddrift@1.0.1';
 const DEFAULT_CLI_TIMEOUT_MS = 15000;
 const MAX_CLI_BUFFER_BYTES = 4 * 1024 * 1024;
 const CMD_METACHAR_RE = /["&|<>^%!\r\n\0]/;
@@ -251,7 +252,7 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
   if (realNode && npxCli) {
     return {
       command: realNode,
-      args: [npxCli, '-y', 'threaddrift@latest', ...cliArgs],
+      args: [npxCli, '-y', PINNED_THREADDRIFT_PACKAGE, ...cliArgs],
       usesNpx: true,
       usesBatchShim: false,
       extraEnv: { ELECTRON_RUN_AS_NODE: '1' },
@@ -260,7 +261,7 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
   if (!realNode && npxCli && execPath) {
     return {
       command: execPath,
-      args: [npxCli, '-y', 'threaddrift@latest', ...cliArgs],
+      args: [npxCli, '-y', PINNED_THREADDRIFT_PACKAGE, ...cliArgs],
       usesNpx: true,
       usesBatchShim: false,
       extraEnv: { ELECTRON_RUN_AS_NODE: '1' },
@@ -269,7 +270,7 @@ function resolveInvocation(executablePath, cliArgs, env = {}) {
 
   return {
     command: platform === 'win32' ? 'npx.cmd' : 'npx',
-    args: ['-y', 'threaddrift@latest', ...cliArgs],
+    args: ['-y', PINNED_THREADDRIFT_PACKAGE, ...cliArgs],
     usesNpx: true,
     usesBatchShim: platform === 'win32',
     extraEnv: {},
@@ -428,6 +429,7 @@ function formatExcerptMarkdown(excerptData) {
 
 module.exports = {
   READ_ONLY_SUBCOMMANDS,
+  PINNED_THREADDRIFT_PACKAGE,
   hasCmdMetacharacters,
   assertSafeBatchArgs,
   isStandaloneNodeBinary,

@@ -213,7 +213,7 @@
         "boobyte.threaddrift.executablePath": {
           "type": "string",
           "default": "",
-          "description": "Optional local path to a ThreadDrift CLI binary or .mjs entry script. Leave blank to run via npx -y threaddrift@latest."
+          "description": "Optional local path to a ThreadDrift CLI binary or .mjs entry script. Leave blank to run via npx -y threaddrift@1.0.1."
         },
         "boobyte.threaddrift.dataDir": {
           "type": "string",

@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  PINNED_THREADDRIFT_PACKAGE,
   hasCmdMetacharacters,
   assertSafeBatchArgs,
   buildReadOnlyArgs,
@@ -173,6 +174,8 @@ test('resolveInvocation avoids cmd.exe inside Electron hosts by resolving real n
 
   assert.equal(inv.command, fakeNode);
   assert.equal(inv.args[0], fakeNpxCli);
+  assert.equal(inv.args[2], PINNED_THREADDRIFT_PACKAGE);
+  assert.equal(PINNED_THREADDRIFT_PACKAGE, 'threaddrift@1.0.1');
   assert.equal(inv.usesBatchShim, false);
   assert.equal(inv.extraEnv.ELECTRON_RUN_AS_NODE, '1');
 });

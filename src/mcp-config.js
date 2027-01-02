@@ -12,7 +12,7 @@ const MCP_SERVERS = [
     toolCount: 6,
     readOnly: true,
     command: 'npx',
-    args: ['-y', 'boobyte-pulse', '--mcp'],
+    args: ['-y', 'boobyte-pulse@1.1.1', '--mcp'],
     registryName: 'io.github.BooByteStudio/boobyte-pulse',
     summary: '6 read-only OTP-scrubbed analytics, GitHub traffic, Growth, and support inbox tools',
   },
@@ -24,7 +24,7 @@ const MCP_SERVERS = [
     toolCount: 4,
     readOnly: true,
     command: 'npx',
-    args: ['-y', 'threaddrift', '--mcp'],
+    args: ['-y', 'threaddrift@1.0.1', '--mcp'],
     registryName: 'io.github.BooByteStudio/threaddrift',
     summary: '4 read-only default-deny SQLite FTS5 AI thread archive and topic-drift recall tools',
   },
@@ -188,7 +188,12 @@ function planSafeConfigMerge(existingRawText, formatId, serverIds) {
   const { format, config } = generated;
   const incomingEntries = config[format.rootKey];
 
-  if (existingRawText === null || existingRawText === undefined || !String(existingRawText).trim()) {
+  const normalizedRaw =
+    existingRawText === null || existingRawText === undefined
+      ? ''
+      : String(existingRawText).replace(/^\uFEFF/, '');
+
+  if (!normalizedRaw.trim()) {
     return {
       ok: true,
       isNewFile: true,
@@ -204,7 +209,7 @@ function planSafeConfigMerge(existingRawText, formatId, serverIds) {
 
   let parsed;
   try {
-    parsed = JSON.parse(String(existingRawText));
+    parsed = JSON.parse(normalizedRaw);
   } catch (err) {
     return {
       ok: false,

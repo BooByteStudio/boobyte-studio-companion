@@ -42,16 +42,16 @@ Watch on YouTube: [How to Wire Local MCP Tools in VS Code & Cursor in 1 Click (B
 ## Features
 
 ### 1. Search Local AI Threads (ThreadDrift) (`Ctrl+Alt+F` / `Cmd+Alt+F`)
-- Opens an instant, strictly read-only VS Code QuickPick backed by the [`threaddrift`](https://github.com/BooByteStudio/ThreadDrift) CLI (`npx -y threaddrift@latest` or a configured local path).
+- Opens an instant, strictly read-only VS Code QuickPick backed by the [`threaddrift`](https://github.com/BooByteStudio/ThreadDrift) CLI (`npx -y threaddrift@1.0.1` or a configured local path).
 - Respects ThreadDrift's **default-deny explicit opt-in privacy model**: never mutates policy or silently scans disk chats.
 - Preserves **defense-in-depth OTP/secret redaction (`OTP_LEAK_COUNT=0`)** across every displayed chapter title, snippet, and excerpt.
 - Includes a 1-click safe offline Demo Mode (`--demo`, zero user files touched) so you can inspect chaptered recall immediately.
 
 ### 2. Wire Local MCP Servers (6 Servers, 42 Local Tools)
 - Guided 3-step generator and safe non-destructive merger for all 6 zero-telemetry local BooByte MCP servers:
-  - `boobyte-pulse` (`npx -y boobyte-pulse --mcp`, 6 read-only tools)
-  - `threaddrift` (`npx -y threaddrift --mcp`, 4 read-only tools)
-  - `boobyte-joat` (`Joat.Host.exe --mcp` or standalone `npx -y joat-mcp`, 7 local hardware & mixer tools)
+  - `boobyte-pulse` (`npx -y boobyte-pulse@1.1.1 --mcp`, 6 read-only tools)
+  - `threaddrift` (`npx -y threaddrift@1.0.1 --mcp`, 4 read-only tools)
+  - `boobyte-joat` (`Joat.Host.exe --mcp` or standalone `npx -y joat-mcp@1.0.0`, 7 local hardware & mixer tools)
   - `boobyte-firefly` (`python -m govee_sync.mcp_server`, 10 room lighting & build aura tools)
   - `boobyte-beam` (`Beam.Host.exe --mcp`, 8 blocklisted LAN PC-to-phone tools)
   - `boobyte-vox` (`Vox.Host.exe --mcp`, 7 offline 99-language Whisper & local LLM tools)

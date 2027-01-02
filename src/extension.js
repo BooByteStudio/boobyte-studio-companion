@@ -553,8 +553,27 @@ function activate(context) {
         return;
       }
 
+      try {
+        const st = fs.lstatSync(targetPath);
+        if (st.isSymbolicLink()) {
+          vscode.window.showWarningMessage(`Refusing to overwrite symlinked config file: ${generated.format.relativePath}`);
+          return;
+        }
+      } catch (err) {
+        if (!err || err.code !== 'ENOENT') throw err;
+      }
+
       fs.mkdirSync(path.dirname(targetPath), { recursive: true });
-      fs.writeFileSync(targetPath, plan.mergedJson, 'utf8');
+      const tmpPath = `${targetPath}.${process.pid}.${Date.now()}.tmp`;
+      try {
+        fs.writeFileSync(tmpPath, plan.mergedJson, 'utf8');
+        fs.renameSync(tmpPath, targetPath);
+      } catch (err) {
+        try {
+          if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+        } catch {}
+        throw err;
+      }
       const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(targetPath));
       await vscode.window.showTextDocument(doc, { preview: false });
       vscode.window.showInformationMessage(`Updated ${generated.format.relativePath} safely.`);

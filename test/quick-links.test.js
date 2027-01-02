@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const {
   VRAM_LAB_URL,
   AI_TECH_WIRE_URL,
+  PULSE_POCKET_URL,
   EXTERNAL_LINKS,
   QUICK_OPEN_COMMANDS,
   ALLOWED_PANEL_MESSAGES,
@@ -21,8 +22,10 @@ const ROOT = path.resolve(__dirname, '..');
 test('quick-open links pin strictly to https://boobyte.com/vram-lab and https://boobyte.com/news', () => {
   assert.equal(VRAM_LAB_URL, 'https://boobyte.com/vram-lab');
   assert.equal(AI_TECH_WIRE_URL, 'https://boobyte.com/news');
+  assert.equal(PULSE_POCKET_URL, 'https://boobyte.com/pulse#android-pocket');
   assert.equal(resolveExternalQuickLink('vramLab'), 'https://boobyte.com/vram-lab');
   assert.equal(resolveExternalQuickLink('news'), 'https://boobyte.com/news');
+  assert.equal(resolveExternalQuickLink('pulsePocket'), 'https://boobyte.com/pulse#android-pocket');
   assert.equal(resolveExternalQuickLink('mcpDocs'), 'https://boobyte.com/mcp');
   assert.equal(resolveExternalQuickLink('pricing'), 'https://boobyte.com/pricing');
   assert.equal(resolveExternalQuickLink('github'), 'https://github.com/BooByteStudio');
@@ -59,11 +62,14 @@ test('Command Palette and Studio Panel wire BooByte: Open AI Tech Wire and BooBy
   const extSource = fs.readFileSync(path.join(ROOT, 'src', 'extension.js'), 'utf8');
   assert.ok(extSource.includes("registerCommand('boobyte.openAiTechWire'"));
   assert.ok(extSource.includes("registerCommand('boobyte.openVramLab'"));
+  assert.ok(extSource.includes("registerCommand('boobyte.openPulsePocket'"));
 
   assert.equal(ALLOWED_PANEL_MESSAGES.has('openVramLab'), true);
   assert.equal(ALLOWED_PANEL_MESSAGES.has('openNews'), true);
+  assert.equal(ALLOWED_PANEL_MESSAGES.has('openPulsePocket'), true);
   assert.equal(isValidPanelMessage({ type: 'openVramLab' }), true);
   assert.equal(isValidPanelMessage({ type: 'openNews' }), true);
+  assert.equal(isValidPanelMessage({ type: 'openPulsePocket' }), true);
   assert.equal(isValidPanelMessage({ type: 'javascript:alert(1)' }), false);
   assert.equal(isValidPanelMessage(null), false);
   assert.equal(isValidPanelMessage([]), false);
@@ -78,6 +84,8 @@ test('Command Palette and Studio Panel wire BooByte: Open AI Tech Wire and BooBy
     },
     { nonce: 'quickLinksNonce1' }
   );
+  assert.ok(html.includes('data-action="openPulsePocket"'));
+  assert.ok(html.includes('Pulse Pocket Android (boobyte.com/pulse#android-pocket)'));
   assert.ok(html.includes('data-action="openVramLab"'));
   assert.ok(html.includes('Local LLM VRAM Lab (boobyte.com/vram-lab)'));
   assert.ok(html.includes('data-action="openNews"'));

@@ -858,6 +858,7 @@ function renderStudioPanelHtml(state, options = {}) {
   <footer class="footer-bar">
     <span>BooByte: programming, apps, tech news, and reviews that's scary good!</span>
     <div class="footer-links">
+      <button type="button" class="link-btn" data-action="openPulsePocket">Pulse Pocket Android (boobyte.com/pulse#android-pocket)</button>
       <button type="button" class="link-btn" data-action="openVramLab">Local LLM VRAM Lab (boobyte.com/vram-lab)</button>
       <button type="button" class="link-btn" data-action="openNews">AI Tech Wire (boobyte.com/news)</button>
       <button type="button" class="link-btn" data-action="openGithub">Star BooByte on GitHub</button>

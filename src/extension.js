@@ -1117,6 +1117,9 @@ function activate(context) {
         case 'openNews':
           openExternalUrl('news');
           break;
+        case 'openPulsePocket':
+          openExternalUrl('pulsePocket');
+          break;
         default:
           break;
       }
@@ -1135,6 +1138,7 @@ function activate(context) {
     vscode.commands.registerCommand('boobyte.quickPickTechWire', handleQuickPickTechWire),
     vscode.commands.registerCommand('boobyte.openAiTechWire', () => openExternalUrl('news')),
     vscode.commands.registerCommand('boobyte.openVramLab', () => openExternalUrl('vramLab')),
+    vscode.commands.registerCommand('boobyte.openPulsePocket', () => openExternalUrl('pulsePocket')),
     vscode.commands.registerCommand('boobyte.toggleCockpitStatusBar', handleCockpitStatusBarMenu),
     vscode.commands.registerCommand('boobyte.openStudioPanel', handleOpenStudioPanel),
     vscode.commands.registerCommand('boobyte.dictateWithVox', handleDictateWithVox),

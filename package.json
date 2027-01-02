@@ -93,6 +93,10 @@
         "title": "BooByte: Open Local LLM VRAM Lab"
       },
       {
+        "command": "boobyte.openPulsePocket",
+        "title": "BooByte: Open Pulse Pocket for Android"
+      },
+      {
         "command": "boobyte.toggleCockpitStatusBar",
         "title": "BooByte: Live Local Cockpit Status Bar"
       },

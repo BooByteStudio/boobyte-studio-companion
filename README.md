@@ -111,6 +111,7 @@ scoop install boobyte/boobyte-joat boobyte/boobyte-firefly boobyte/boobyte-beam 
 - **Local LLM VRAM Lab:** [boobyte.com/vram-lab](https://boobyte.com/vram-lab) (or Command Palette: **BooByte: Open Local LLM VRAM Lab**)
 - **Gritty AI Tech Wire (2x Daily):** [boobyte.com/news](https://boobyte.com/news) (or Command Palette: **BooByte: Open AI Tech Wire**)
 - **Local MCP Docs:** [boobyte.com/mcp](https://boobyte.com/mcp)
+- **Pulse Pocket for Android:** [boobyte.com/pulse#android-pocket](https://boobyte.com/pulse#android-pocket) (also via **BooByte: Open Pulse Pocket for Android**)
 - **Founding Studio Pass:** [boobyte.com/pricing](https://boobyte.com/pricing)
 - **Open-Source Repos:** [github.com/BooByteStudio](https://github.com/BooByteStudio)
 

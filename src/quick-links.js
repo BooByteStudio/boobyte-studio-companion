@@ -6,12 +6,14 @@
 
 const VRAM_LAB_URL = 'https://boobyte.com/vram-lab';
 const AI_TECH_WIRE_URL = 'https://boobyte.com/news';
+const PULSE_POCKET_URL = 'https://boobyte.com/pulse#android-pocket';
 
 const EXTERNAL_LINKS = Object.freeze({
   install: 'https://boobyte.com',
   mcpDocs: 'https://boobyte.com/mcp',
   news: AI_TECH_WIRE_URL,
   vramLab: VRAM_LAB_URL,
+  pulsePocket: PULSE_POCKET_URL,
   pricing: 'https://boobyte.com/pricing',
   github: 'https://github.com/BooByteStudio',
 });
@@ -30,6 +32,12 @@ const QUICK_OPEN_COMMANDS = Object.freeze([
     title: 'BooByte: Open Local LLM VRAM Lab',
     linkKey: 'vramLab',
     url: VRAM_LAB_URL,
+  }),
+  Object.freeze({
+    command: 'boobyte.openPulsePocket',
+    title: 'BooByte: Open Pulse Pocket for Android',
+    linkKey: 'pulsePocket',
+    url: PULSE_POCKET_URL,
   }),
 ]);
 
@@ -55,6 +63,7 @@ const ALLOWED_PANEL_MESSAGES = new Set([
   'openMcpDocs',
   'openVramLab',
   'openNews',
+  'openPulsePocket',
 ]);
 
 const SAFE_PRESET_TOKEN_RE = /^[a-z0-9][a-z0-9._-]{0,63}$/i;
@@ -130,6 +139,7 @@ function buildVramLabUrl(params = {}) {
 module.exports = {
   VRAM_LAB_URL,
   AI_TECH_WIRE_URL,
+  PULSE_POCKET_URL,
   EXTERNAL_LINKS,
   QUICK_OPEN_COMMANDS,
   ALLOWED_PANEL_MESSAGES,

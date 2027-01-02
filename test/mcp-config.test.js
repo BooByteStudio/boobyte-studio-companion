@@ -10,27 +10,30 @@ const {
 } = require('../src/mcp-config');
 const { auditWorkspaceMcpConfigObject } = require('../src/mcp-audit');
 
-test('MCP_SERVERS defines all 6 BooByte local servers totaling 42 tools', () => {
+test('MCP_SERVERS defines all 7 BooByte local servers totaling 45 tools', () => {
   const ids = MCP_SERVERS.map((s) => s.id);
   assert.deepEqual(ids, [
     'boobyte-pulse',
     'threaddrift',
+    'boobyte-mcp-audit',
     'boobyte-joat',
     'boobyte-firefly',
     'boobyte-beam',
     'boobyte-vox',
   ]);
   const totalTools = MCP_SERVERS.reduce((sum, s) => sum + s.toolCount, 0);
-  assert.equal(totalTools, 42);
+  assert.equal(totalTools, 45);
 });
 
 test('generateMcpConfig emits pinned A+ schemas for VS Code, Cursor, Claude Code, and OpenCode', () => {
   const vscode = generateMcpConfig('vscode');
   assert.equal(vscode.format.relativePath, '.vscode/mcp.json');
+  assert.equal(vscode.totalTools, 45);
   assert.equal(vscode.config.servers['boobyte-pulse'].type, 'stdio');
   assert.equal(vscode.config.servers['boobyte-pulse'].command, 'npx');
   assert.deepEqual(vscode.config.servers['boobyte-pulse'].args, ['-y', 'boobyte-pulse@1.1.1', '--mcp']);
   assert.deepEqual(vscode.config.servers['threaddrift'].args, ['-y', 'threaddrift@1.0.1', '--mcp']);
+  assert.deepEqual(vscode.config.servers['boobyte-mcp-audit'].args, ['-y', 'boobyte-mcp-audit@1.0.1', '--mcp']);
 
   const cursor = generateMcpConfig('cursor', ['boobyte-pulse', 'boobyte-firefly']);
   assert.equal(cursor.format.relativePath, '.cursor/mcp.json');
@@ -89,9 +92,10 @@ test('planSafeConfigMerge refuses to silently overwrite invalid or commented JSO
 });
 
 test('generateClaudeCliCommands produces clean pinned claude mcp add commands', () => {
-  const cmds = generateClaudeCliCommands(['boobyte-pulse', 'threaddrift']);
+  const cmds = generateClaudeCliCommands(['boobyte-pulse', 'threaddrift', 'boobyte-mcp-audit']);
   assert.deepEqual(cmds, [
     'claude mcp add boobyte-pulse -- npx -y boobyte-pulse@1.1.1 --mcp',
     'claude mcp add threaddrift -- npx -y threaddrift@1.0.1 --mcp',
+    'claude mcp add boobyte-mcp-audit -- npx -y boobyte-mcp-audit@1.0.1 --mcp',
   ]);
 });

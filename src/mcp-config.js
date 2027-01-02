@@ -1,6 +1,6 @@
 'use strict';
 
-// Guided local MCP configuration generator & non-destructive merger for BooByte's 6 local MCP servers.
+// Guided local MCP configuration generator & non-destructive merger for BooByte's 7 local MCP servers (45 tools).
 // Strictly zero telemetry, zero silent overwrites.
 
 const MCP_SERVERS = [
@@ -27,6 +27,18 @@ const MCP_SERVERS = [
     args: ['-y', 'threaddrift@1.0.1', '--mcp'],
     registryName: 'io.github.BooByteStudio/threaddrift',
     summary: '4 read-only default-deny SQLite FTS5 AI thread archive and topic-drift recall tools',
+  },
+  {
+    id: 'boobyte-mcp-audit',
+    name: 'BooByte MCP Audit',
+    app: 'MCP Audit',
+    port: 0,
+    toolCount: 3,
+    readOnly: true,
+    command: 'npx',
+    args: ['-y', 'boobyte-mcp-audit@1.0.1', '--mcp'],
+    registryName: 'io.github.BooByteStudio/boobyte-mcp-audit',
+    summary: '3 read-only 64-probe MCP security, config secret/OTP redaction, and probe catalog tools',
   },
   {
     id: 'boobyte-joat',

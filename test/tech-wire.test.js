@@ -495,12 +495,12 @@ test('httpsGetTechWire blocks unpinned hosts before opening a socket and formatT
   }
 });
 
-test('Wave 4 companion memory bounds: 500 Tech Wire refreshes retain <= 1 cache slot & <= 50 items, and SERVER_MAP stays fixed at 6', async () => {
+test('Wave 4 companion memory bounds: 500 Tech Wire refreshes retain <= 1 cache slot & <= 50 items, and SERVER_MAP stays fixed at 7', async () => {
   const { MAX_TECH_WIRE_ITEMS, MAX_TECH_WIRE_SCAN_ENTRIES } = require('../src/tech-wire');
   const { MCP_SERVERS, SERVER_MAP } = require('../src/mcp-config');
 
-  assert.equal(SERVER_MAP.size, 6);
-  assert.equal(MCP_SERVERS.length, 6);
+  assert.equal(SERVER_MAP.size, 7);
+  assert.equal(MCP_SERVERS.length, 7);
 
   // Oversized 2,000-entry feed payload is strictly bounded at <= 50 items and <= 250 scanned entries
   const hugeList = Array.from({ length: 2000 }, (_, idx) => ({

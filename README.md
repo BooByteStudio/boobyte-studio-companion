@@ -33,7 +33,7 @@ BooByte Studio Companion brings BooByte's zero-telemetry local tools straight in
 Watch on YouTube: [How to Wire Local MCP Tools in VS Code & Cursor in 1 Click (BooByte Studio Companion)](https://youtu.be/z-rtRKa1eHM)
 
 - **Step 01:** Install the zero-dependency extension inside VS Code, Cursor, Windsurf, or Antigravity in 2 clicks.
-- **Step 02:** Run the 3-step MCP wizard to safely merge all 6 local BooByte MCP servers (42 tools) without silently overwriting existing configs.
+- **Step 02:** Run the 3-step MCP wizard to safely merge all 7 local BooByte MCP servers (45 tools) without silently overwriting existing configs.
 - **Step 03:** Press `Ctrl+Alt+F` (`Cmd+Alt+F`) for instant ThreadDrift read-only AI chat search (`OTP_LEAK_COUNT=0`).
 - **Step 04:** Use the native Light/Dark theme-adaptive local cockpit (`127.0.0.1` only) for Vox dictation, FireFly build pass/fail flashes, and blocklisted Beam phone drops, or press `Ctrl+Alt+W` (`Cmd+Alt+W`) for the 2x-daily Gritty AI Tech Wire.
 
@@ -47,10 +47,11 @@ Watch on YouTube: [How to Wire Local MCP Tools in VS Code & Cursor in 1 Click (B
 - Preserves **defense-in-depth OTP/secret redaction (`OTP_LEAK_COUNT=0`)** across every displayed chapter title, snippet, and excerpt.
 - Includes a 1-click safe offline Demo Mode (`--demo`, zero user files touched) so you can inspect chaptered recall immediately.
 
-### 2. Wire Local MCP Servers (6 Servers, 42 Local Tools)
-- Guided 3-step generator and safe non-destructive merger for all 6 zero-telemetry local BooByte MCP servers:
+### 2. Wire Local MCP Servers (7 Servers, 45 Local Tools)
+- Guided 3-step generator and safe non-destructive merger for all 7 zero-telemetry local BooByte MCP servers:
   - `boobyte-pulse` (`npx -y boobyte-pulse@1.1.1 --mcp`, 6 read-only tools)
   - `threaddrift` (`npx -y threaddrift@1.0.1 --mcp`, 4 read-only tools)
+  - `boobyte-mcp-audit` (`npx -y boobyte-mcp-audit@1.0.1 --mcp`, 3 read-only 64-probe MCP security tools)
   - `boobyte-joat` (`Joat.Host.exe --mcp` or standalone `npx -y joat-mcp@1.0.0`, 7 local hardware & mixer tools)
   - `boobyte-firefly` (`python -m govee_sync.mcp_server`, 10 room lighting & build aura tools)
   - `boobyte-beam` (`Beam.Host.exe --mcp`, 8 blocklisted LAN PC-to-phone tools)

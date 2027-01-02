@@ -256,7 +256,10 @@ function verifyHygiene(files, errors) {
     if (content.includes('\u2013')) {
       fail(errors, `En dash (U+2013) detected in ${rel}`);
     }
-    if (rel !== 'scripts/build.js' && /\b(?:seamless|seamlessly|effortless|effortlessly)\b/i.test(content)) {
+    if (
+      rel !== 'scripts/build.js' &&
+      /\b(?:seamless|seamlessly|effortless|effortlessly|revolutionary|delve|game-changer|empower)\b/i.test(content)
+    ) {
       fail(errors, `AI-slop buzzword detected in ${rel}`);
     }
 

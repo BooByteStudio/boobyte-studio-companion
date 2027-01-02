@@ -59,7 +59,7 @@
     "compile": "node ./scripts/build.js",
     "build": "node ./scripts/build.js",
     "verify": "node ./scripts/build.js --strict",
-    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/mcp-audit.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/tech-wire.test.js ./test/threaddrift-and-panel.test.js",
+    "test": "node --test ./test/loopback.test.js ./test/mcp-config.test.js ./test/mcp-audit.test.js ./test/scrubber.test.js ./test/status-bar.test.js ./test/tech-wire.test.js ./test/threaddrift-and-panel.test.js ./test/quick-links.test.js",
     "vscode:prepublish": "node ./scripts/build.js --strict"
   },
   "contributes": {
@@ -83,6 +83,14 @@
       {
         "command": "boobyte.quickPickTechWire",
         "title": "BooByte: QuickPick AI Tech Wire (2x Daily)"
+      },
+      {
+        "command": "boobyte.openAiTechWire",
+        "title": "BooByte: Open AI Tech Wire"
+      },
+      {
+        "command": "boobyte.openVramLab",
+        "title": "BooByte: Open Local LLM VRAM Lab"
       },
       {
         "command": "boobyte.toggleCockpitStatusBar",

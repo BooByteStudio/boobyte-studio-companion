@@ -112,6 +112,8 @@ function verifyManifest(errors) {
     'boobyte.auditWorkspaceMcpConfig',
     'boobyte.openTechWire',
     'boobyte.quickPickTechWire',
+    'boobyte.openAiTechWire',
+    'boobyte.openVramLab',
     'boobyte.toggleCockpitStatusBar',
     'boobyte.openStudioPanel',
   ]) {

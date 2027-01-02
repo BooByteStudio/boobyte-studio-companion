@@ -108,6 +108,8 @@ scoop bucket add boobyte https://github.com/BooByteStudio/scoop-boobyte
 scoop install boobyte/boobyte-joat boobyte/boobyte-firefly boobyte/boobyte-beam boobyte/boobyte-vox boobyte/boobyte-pulse
 ```
 
+- **Local LLM VRAM Lab:** [boobyte.com/vram-lab](https://boobyte.com/vram-lab) (or Command Palette: **BooByte: Open Local LLM VRAM Lab**)
+- **Gritty AI Tech Wire (2x Daily):** [boobyte.com/news](https://boobyte.com/news) (or Command Palette: **BooByte: Open AI Tech Wire**)
 - **Local MCP Docs:** [boobyte.com/mcp](https://boobyte.com/mcp)
 - **Founding Studio Pass:** [boobyte.com/pricing](https://boobyte.com/pricing)
 - **Open-Source Repos:** [github.com/BooByteStudio](https://github.com/BooByteStudio)

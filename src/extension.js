@@ -48,44 +48,12 @@ const {
   isValidTechWireMessage,
   renderTechWirePanelHtml,
 } = require('./tech-wire');
-
-const EXTERNAL_LINKS = Object.freeze({
-  install: 'https://boobyte.com',
-  mcpDocs: 'https://boobyte.com/mcp',
-  news: TECH_WIRE_NEWS_HOME_URL,
-  pricing: 'https://boobyte.com/pricing',
-  github: 'https://github.com/BooByteStudio',
-});
-
-const ALLOWED_PANEL_MESSAGES = new Set([
-  'refresh',
-  'searchThreads',
-  'wireMcp',
-  'auditMcp',
-  'openTechWire',
-  'dictateVox',
-  'beamFile',
-  'flashPass',
-  'flashFail',
-  'toggleStatusBar',
-  'toggleTaskAura',
-  'copyInstaller',
-  'copyPulseDemo',
-  'copyThreadDriftDemo',
-  'copyScoop',
-  'openInstall',
-  'openGithub',
-  'openPricing',
-  'openMcpDocs',
-]);
-
-function isValidPanelMessage(msg) {
-  if (!msg || typeof msg !== 'object' || Array.isArray(msg)) {
-    return false;
-  }
-  const type = msg.type;
-  return typeof type === 'string' && type.length > 0 && type.length <= 32 && ALLOWED_PANEL_MESSAGES.has(type);
-}
+const {
+  EXTERNAL_LINKS,
+  ALLOWED_PANEL_MESSAGES,
+  isValidPanelMessage,
+  resolveExternalQuickLink,
+} = require('./quick-links');
 
 function readSettings() {
   const cfg = vscode.workspace.getConfiguration('boobyte');
@@ -119,9 +87,12 @@ function getActiveSavedFilePath() {
 }
 
 function openExternalUrl(key) {
-  const target = EXTERNAL_LINKS[key];
-  if (!target) return;
-  vscode.env.openExternal(vscode.Uri.parse(target, true));
+  const target = resolveExternalQuickLink(key);
+  if (!target) return false;
+  const uri = vscode.Uri.parse(target, true);
+  if (!uri || uri.scheme !== 'https') return false;
+  vscode.env.openExternal(uri);
+  return true;
 }
 
 function openValidatedHttpsExternal(rawUrl, validatorFn) {
@@ -1121,6 +1092,12 @@ function activate(context) {
         case 'openMcpDocs':
           openExternalUrl('mcpDocs');
           break;
+        case 'openVramLab':
+          openExternalUrl('vramLab');
+          break;
+        case 'openNews':
+          openExternalUrl('news');
+          break;
         default:
           break;
       }
@@ -1137,6 +1114,8 @@ function activate(context) {
     vscode.commands.registerCommand('boobyte.auditWorkspaceMcpConfig', handleAuditWorkspaceMcpConfig),
     vscode.commands.registerCommand('boobyte.openTechWire', handleOpenTechWire),
     vscode.commands.registerCommand('boobyte.quickPickTechWire', handleQuickPickTechWire),
+    vscode.commands.registerCommand('boobyte.openAiTechWire', () => openExternalUrl('news')),
+    vscode.commands.registerCommand('boobyte.openVramLab', () => openExternalUrl('vramLab')),
     vscode.commands.registerCommand('boobyte.toggleCockpitStatusBar', handleCockpitStatusBarMenu),
     vscode.commands.registerCommand('boobyte.openStudioPanel', handleOpenStudioPanel),
     vscode.commands.registerCommand('boobyte.dictateWithVox', handleDictateWithVox),
